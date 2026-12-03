@@ -7,9 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-04
+
+> [!WARNING]
+> この版は保存暗号化方式を全面的に変更します。初回アクセス時に既存DBの認証キーが自動で再暗号化され、v4.x以前は新しい値を復号できません。更新前に `db/uploader.db` と `backend/config/config.php` を同じタイミングでバックアップしてください。64ビットPHPが必要で、暗号化キー `key` を変更すると既存の保存値は復号できません。純PHPのML-KEM実装はまだ独立監査を受けていないため、重要データでは移行後の動作確認とバックアップを継続してください。
+
+### Added
+
+- 保存するダウンロード／削除／差し替え認証キーの暗号化を、NIST FIPS 203 の ML-KEM-768 で共有鍵を封入し、AES-256-GCM で本文を暗号化するポスト量子封筒方式へ移行した。設定の `key` から HKDF-SHA256 でML-KEM鍵ペアを決定的に導出するため、DB内に秘密鍵を追加しない。
+- 起動時に旧AES-GCM／AES-ECB形式の保存値を検出し、ポスト量子封筒へ自動再暗号化する移行処理を追加した。移行状態は `app_meta` の `pq_encryption_migration_v1` で管理し、未完了時は次回起動で再試行する。
+- 稼働DBの移行状態と復号可否を秘密値を出さずに確認する `composer check-pq`／`php infrastructure/scripts/check-pq-encryption.php` を追加した。`--migrate` で移行処理を明示実行できる。
+- ポスト量子暗号の往復、改ざん検出、誤鍵拒否、旧GCM／ECB読取、共有トークン、DB自動移行の回帰テストを追加した。
+
 ### Changed
 
-- 今後のリリース作成が廃止予定のNode.jsランタイムや `set-output` に依存しないよう、公開workflowの旧Release ActionsをGitHub CLIへ移行した。タグ確認、CHANGELOG本文、正式版／プレリリースの区別、ZIPとTAR.GZの添付を維持する。
+- 共有リンクトークンを、ランダムな暗号化出力ではなくHMAC-SHA256の安定した導出値へ統一した。旧SHA-256／ECB／暗号化トークンの検証は移行期間の互換として残す。
+- 公開workflowの旧Release ActionsをGitHub CLIへ移行し、タグ確認、CHANGELOG本文、正式版／プレリリースの区別、ZIPとTAR.GZの添付を維持した。
+- リリースZIPにComposerなしでもML-KEM実装が含まれるよう、`paragonie/pqcrypto_compat` v0.3.4 のML-KEM-768部分（ISC）を `backend/lib/pqcrypto-compat` に同梱した。X-WingやML-DSAは使用しないため含めず、`sodium_compat` も不要にした。
+- 初回の暗号処理では純PHPのML-KEM鍵導出に約0.45秒かかる環境がある。同一リクエスト内では鍵ペアをキャッシュし、opcache／JITの有効化を推奨する。
+- 製品版数を5.0.0へ更新し、設定テンプレート、API、画面、フロントエンドの版数を揃えた。
+
+### Security
+
+- 旧AES-256-ECBの復号は移行互換の読み取りだけに限定し、新規保存はすべてML-KEM-768 + AES-256-GCMへ統一した。
+- 共有トークンは暗号文ではなく鍵付きハッシュにし、トークンから共有元の値を推測できないようにした。
+- 64ビットPHPと同梱ML-KEM実装が無い場合は起動時に明示的なエラーで停止し、暗号化されていない状態へ黙ってフォールバックしない。
 
 ## [4.5.4] - 2026-11-20
 

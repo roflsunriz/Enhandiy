@@ -14,3 +14,8 @@
 - CVE-2026-109618／CVE-2026-109619はPHPのリクエスト初期化・終了処理で成立し、アプリコード開始前の経路もある。設定やアプリ内version guardは完全な緩和にならない。2026-11-19の追加修正（CVE-2026-115560／126714／129481など）により、現在の最小版はPHP 8.2.36／8.3.37／8.4.28／8.5.13。公式[変更履歴](https://www.php.net/ChangeLog-8.php#8.5.13)と[セッション脆弱性情報](https://github.com/php/php-src/security/advisories/GHSA-658j-r8rw-q6mx)を2026-11-20に確認した。全Webワーカー再起動、CLI／Web双方の版確認が必要で、具体的な検査・復旧は `how-to-update.md` と `verification.md` を参照する。
 - 公式 `php:8.5.13-apache` はpdo、pdo_sqlite、sqlite3、mbstring、opensslを組込み済みで、2026-11-20の実ビルドと環境チェックで確認した。`docker-php-ext-install` で再ビルドすると重複読込みとsource cleanupにより失敗するため、実イメージの `php -m` と環境チェックスクリプトで組込みを検証する。
 - minimatchの旧override `10.2.6` はCVE-2026-118764の影響版で、ESLint／typescript-eslint更新後も修正版を阻害する。2026-11-20に固定を削除し、各依存の通常条件で11.0.9が選ばれ、npm監査・lint・型検査・ビルド・隔離テストが成功した。今後の監査でもoverrideによる旧版固定を確認する。
+- v5.0.0の保存暗号化はML-KEM-768 + AES-256-GCM。設定 `key` からHKDF-SHA256で64バイトseedを作り、`MLKem768::keyGenInternal` で鍵ペアを決定的に導出する。DBに秘密鍵を置かず、`key` 変更時は既存値が復号不能になる。移行後に旧版へ戻すにはDBと設定をセットで復元する必要がある。
+- 同梱した `paragonie/pqcrypto_compat` v0.3.4（commit `d15b17cc6f2e922c780e928d27f4677aba0b8e05`、ISC）はML-KEM-768部分だけを `backend/lib/pqcrypto-compat` に置く。X-Wingを使わないため `sodium_compat` は不要。上流は未監査と明記しているため、release noteとセキュリティノートで注意喚起する。
+- 純PHP ML-KEMの実測（Windows PHP 8.5.13、64bit）は鍵導出0.45秒、カプセル化0.022秒、復号0.035秒。鍵ペアはリクエスト内static cacheに保持する。初回暗号処理の遅延を避けるためopcache/JITを推奨する。
+- 暗号化移行は `app_meta.pq_encryption_migration_v1` が `complete` なら再実行しない。失敗行は削除せず `pending` にして次回起動で再試行する。`infrastructure/scripts/check-pq-encryption.php` は秘密値を出さず対象件数・旧形式件数・復号失敗・フラグを確認でき、`--migrate` で明示実行できる。
+- 共有リンクは生成側がGCM暗号文をhex化し、検証側がSHA-256/ECBを見る不一致があった。v5.0.0で生成・検証をHMAC-SHA256へ統一し、旧SHA-256／ECB／暗号化トークンは読み取り互換として残した。

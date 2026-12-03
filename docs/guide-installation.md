@@ -2,10 +2,12 @@
 
 ## Requirement
 
-- PHP 8.2.36／8.3.37／8.4.28／8.5.13以降（同じマイナー版内では記載版以上）
+- PHP 8.2.36／8.3.37／8.4.28／8.5.13以降（同じマイナー版内では記載版以上）の **64ビット版**
 - SQLite（通常 `sqlite3` 拡張がバンドル。未有効なら有効化が必要）
 - PHP 拡張: `pdo_sqlite`, `openssl`, `json`, `mbstring`, `hash`
 - Web サーバー: Apache もしくは Nginx + PHP-FPM
+
+v5.0.0以降は保存暗号化にML-KEM-768を使うため、64ビットPHPが必須です。ML-KEM実装は配布物に同梱しているため、Composerの実行や追加のPHP拡張は不要です。
 
 ## Requirement のインストール方法（抜粋）
 
@@ -59,6 +61,17 @@ php infrastructure/scripts/check-php-compatibility.php
 4. Web サーバーの実行ユーザーに必要権限を付与
    - 書き込み必須: `db/`, `data/`, `storage/logs/`, `temp/`
 5. 初回アクセスで DB と必要ディレクトリが自動作成
+6. 既存環境から更新する場合は、初回アクセス前に `db/uploader.db` と `backend/config/config.php` をバックアップする。初回アクセス時に旧暗号化値がML-KEM-768へ自動移行される。移行後のDBはv4.x以前へ戻せない。
+
+### ポスト量子暗号の確認
+
+初回アクセス後、リポジトリ直下で次を実行すると、移行状態と復号可否を秘密値を表示せず確認できます。
+
+```bash
+php infrastructure/scripts/check-pq-encryption.php
+```
+
+`移行フラグ: complete` と表示されれば移行済みです。`pending` の場合は [更新手順](../how-to-update.md#ポスト量子暗号への更新v500) を確認してください。
 
 ### セキュリティ（配置とアクセス制御の基本）
 

@@ -28,6 +28,20 @@ PHP 8.2.36／8.3.37／8.4.28／8.5.13以降のいずれか、Composer、Node.js 
 
 CIは各マイナー版の修正済み最小版（PHP 8.2.36／8.3.37／8.4.28／8.5.13）とNode 24で上記の検査を実行し、Dockerビルドは `docker build -t enhandiy-test ./infrastructure/docker/` で確認します。失敗を警告へ置き換えて成功扱いにしません。動的なGitHub管理のAIレビューがモデルエラーで失敗する場合は、そのrunのログを記録し、通常CIやCodeQLと区別してください。
 
+## ポスト量子暗号への更新（v5.0.0）
+
+v5.0.0は、保存する認証キーの暗号化をML-KEM-768 + AES-256-GCMへ移行します。初回アクセス時に旧AES-GCM／ECB形式の値が自動で再暗号化されるため、更新前に必ずバックアップしてください。
+
+1. `db/uploader.db` と `backend/config/config.php` を同じ時点でバックアップする。DBと設定はセットで復元する。
+2. PHPが64ビット版で、PHP 8.2.36／8.3.37／8.4.28／8.5.13以降であることを確認する。`php -r "echo PHP_INT_SIZE;"` が `8` になることを目安にする。
+3. PHPファイル一式と `backend/lib/pqcrypto-compat` を同じ版へ揃える。同梱ML-KEM実装があるためComposerの実行は不要。
+4. Webアプリへ一度アクセスするか、リポジトリ直下で `php infrastructure/scripts/check-pq-encryption.php --migrate` を実行する。
+5. `php infrastructure/scripts/check-pq-encryption.php` または `composer check-pq` で `移行フラグ: complete`、旧形式0件、復号失敗0件を確認する。
+6. 移行後はv4.x以前へ戻さない。戻す必要がある場合は、手順1のDBと設定をセットで復元し、旧版のファイル一式と依存lockfileを揃える。
+7. 移行後に `key` を変更しない。変更すると既存の認証キーを復号できない。変更が必要な場合は新しい環境として設定し直す。
+
+初回の暗号処理は純PHPのML-KEM鍵導出により約0.45秒かかる環境があります。opcache／JITを有効にし、必要ならPHP-FPMのワーカー数を調整してください。純PHP実装は上流が独立監査を受けていないと明記しているため、[セキュリティノート](docs/guide-security.md#ポスト量子暗号)の注意も確認してください。
+
 ## PHPランタイムのセキュリティ更新
 
 2026年11月19日の修正内容は[セキュリティノート](docs/guide-security.md#php実行環境)を参照してください。Enhandiyの配布ファイルだけを更新しても、ホストやコンテナのPHP本体は更新されません。

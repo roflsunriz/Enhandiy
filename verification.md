@@ -1,5 +1,17 @@
 # 検証手順
 
+## 2026-12-04 v5.0.0 ポスト量子暗号への移行
+
+WindowsのPHP 8.5.13（64ビット、ZTS）、OpenSSL 3.5.9、Composer 2.11.3、Node.js 24.23.0で検証した。Node.jsは公式配布元のSHA-256と照合し、隔離UIテストのブラウザにはChromium系のMicrosoft Edgeを使用した。稼働中のユーザー設定・DB・保存ファイルは使用していない。
+
+- `php infrastructure/scripts/test-pq-encryption.php` が成功した。ML-KEM-768封筒の往復、毎回異なる暗号文、誤鍵の拒否、改ざん検知、旧AES-GCM／ECBの読み取り、共有トークン（新HMAC・旧SHA-256・旧ECB）、`uploaded` 2件と `tus_uploads` 3列の自動移行、移行の冪等性を確認した。
+- 一時DBに旧GCM値と旧ECB値を投入して `AppInitializer` を再実行し、5件すべてが `enhandiy:pq:1:` 形式へ変わり、`app_meta.pq_encryption_migration_v1` が `complete` になることを確認した。再実行しても値は変化しなかった。
+- 一時設定で `php infrastructure/scripts/check-pq-encryption.php --migrate` と通常実行を行い、対象件数・旧形式件数・復号失敗件数・移行フラグを秘密値なしで表示し、終了コード0になることを確認した。
+- `composer validate --no-check-publish`、`composer check-platform`、`composer lint`、`composer analyse`、`composer test`、`composer audit` が成功した。`composer test` は既存のブラウザタイトル、フォルダ件数、バージョン、アップロードフォームと新規ポスト量子暗号テストをすべて通過した。
+- `npm ci`、`npm run lint`、`npm run type-check`、`npm run build`、`npm audit`、`npm run test:isolated` が成功した。隔離テストはREST 50リクエストと、実Chromiumでの差し替え／コメント編集、タブ、キャンセル、再表示、入力検証を確認した。ビルド後の配布アセットに内容差分はなかった。
+- markdownlintでREADME、CHANGELOG、変更したdocs、`how-to-update.md`、`findings.md`、`verification.md`、`SECURITY.md` を検査し、エラー0件だった。
+- Dockerイメージの実ビルドは、この環境にDockerがないため未実施。リモートCIのDockerジョブと公開workflowの結果は、タグ公開後に確認する。
+
 ## 2026-11-20 v4.5.4 PHPセキュリティ更新
 
 PHP公式の11月19日リリースと変更履歴、セッション処理のCVE-2026-115560／126714／129481のadvisoryで影響版と修正版を確認した。Composer条件・環境チェック・CI・Docker・現行手順をPHP 8.2.36／8.3.37／8.4.28／8.5.13へ揃え、製品版数を4.5.4へ更新した。

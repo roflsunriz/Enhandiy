@@ -1,5 +1,9 @@
 # セキュリティ
 
+## 暗号化と鍵の管理
+
+v5.0.0以降、保存するダウンロード／削除／差し替え認証キーはML-KEM-768 + AES-256-GCMで暗号化します。設定の `key` はML-KEM鍵ペアの導出元であり、変更すると既存の保存値を復号できません。更新前に `db/uploader.db` と `backend/config/config.php` をセットでバックアップし、移行後はv4.x以前へ戻さないでください。詳細は[セキュリティノート](docs/guide-security.md#ポスト量子暗号)を参照してください。
+
 ## 脆弱性の報告
 
 脆弱性の詳細は公開IssueやPull Requestに書かず、[非公開の脆弱性報告](https://github.com/roflsunriz/Enhandiy/security/advisories/new)を使用してください。

@@ -35,6 +35,12 @@ npm audit
 
 型検査はTS7、lintは公式TS6互換APIを併用します。peer条件を無視するオプションは不要です。依存更新・回帰テスト・復旧の詳細は [更新手順](../how-to-update.md)、実施結果と環境制約は [検証記録](../verification.md) を参照してください。
 
+`composer test` にはポスト量子暗号の往復、改ざん検出、旧形式読取、DB自動移行の回帰テストが含まれます。稼働DBの移行状態は `composer check-pq` で確認できます。
+
+### 同梱ML-KEM実装の更新
+
+`backend/lib/pqcrypto-compat` は `paragonie/pqcrypto_compat` のML-KEM-768部分だけを同梱しています。上流のrelease、commit、ISCライセンス、必要なファイル範囲を確認し、`VENDOR.md` の手順に従って差し替えてください。同梱コードはPHPCSとPHPStanの解析対象から除外し、`phpstan.neon` の `scanDirectories` でクラス情報だけを読み込んでいます。
+
 ## バージョン管理
 
 - 製品バージョンは `backend/config/config.php.example` と `frontend/package.json` を揃え、`composer test` で一致を確認します。稼働中のユーザー設定は検査で読み書きしません。Composerの任意のversionフィールドは、存在する場合だけ照合します。
