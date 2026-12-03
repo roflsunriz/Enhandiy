@@ -19,3 +19,4 @@
 - 純PHP ML-KEMの実測（Windows PHP 8.5.13、64bit）は鍵導出0.45秒、カプセル化0.022秒、復号0.035秒。鍵ペアはリクエスト内static cacheに保持する。初回暗号処理の遅延を避けるためopcache/JITを推奨する。
 - 暗号化移行は `app_meta.pq_encryption_migration_v1` が `complete` なら再実行しない。失敗行は削除せず `pending` にして次回起動で再試行する。`infrastructure/scripts/check-pq-encryption.php` は秘密値を出さず対象件数・旧形式件数・復号失敗・フラグを確認でき、`--migrate` で明示実行できる。
 - 共有リンクは生成側がGCM暗号文をhex化し、検証側がSHA-256/ECBを見る不一致があった。v5.0.0で生成・検証をHMAC-SHA256へ統一し、旧SHA-256／ECB／暗号化トークンは読み取り互換として残した。
+- 5chソフトウェア板への告知は、VBBBの `src/main/services/post.ts` に合わせ、`https://egg.5ch.io/test/bbs.cgi?guid=ON` へ `bbs`・`key`・`time`・`FROM`・`mail`・`MESSAGE`・`submit=書き込む` をShift_JISでPOSTする。UAは `Monazilla/1.00 (VBBB/3.10.0)`、RefererはスレッドURL（末尾スラッシュなし）。初回は確認ページが返るため、hiddenの `feature=confirmed:...` をCookieにも設定し、表示された承諾ボタンの値で3秒後に再POSTする。成功は `X-Resnum` と「書き込みが終わりました」で確認できる。NicoCache27スレ（`software/1769353155`）へのv5.0.0告知は2026-12-04に `>>96` として投稿した。

@@ -14,6 +14,7 @@ WindowsのPHP 8.5.13（64ビット、ZTS）、OpenSSL 3.5.9、Composer 2.11.3、
 - タグ `v5.0.0` の[公開workflow](https://github.com/roflsunriz/Enhandiy/actions/runs/47173712690)が成功し、[正式Release](https://github.com/roflsunriz/Enhandiy/releases/tag/v5.0.0)を公開した。ZIPとTAR.GZのサイズをAPIで確認し、ZIPをダウンロードして同梱の `backend/lib/pqcrypto-compat`、`pq-crypto.php`、移行・テストスクリプトが含まれ、`backend/config/config.php`、`.env`、`node_modules` が含まれないことを確認した。
 - 公開ZIPを一時領域へ展開し、Composerを実行せずに `php infrastructure/scripts/test-pq-encryption.php` を実行して成功した。配布物だけでポスト量子暗号と旧形式移行のテストが完結することを確認した。
 - Release本文には、初回アクセス時の自動移行、v4.x以前への非互換、DBと設定のセットバックアップ、64ビットPHP、`key` 変更禁止、純PHP実装が未監査である旨の警告が含まれることを確認した。
+- 5chソフトウェア板のNicoCache27スレ（`software/1769353155`）へv5.0.0の告知を投稿し、`>>96` として反映されたことをスレッド取得で確認した。
 
 ## 2026-11-20 v4.5.4 PHPセキュリティ更新
 
