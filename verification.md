@@ -9,8 +9,11 @@ WindowsのPHP 8.5.13（64ビット、ZTS）、OpenSSL 3.5.9、Composer 2.11.3、
 - 一時設定で `php infrastructure/scripts/check-pq-encryption.php --migrate` と通常実行を行い、対象件数・旧形式件数・復号失敗件数・移行フラグを秘密値なしで表示し、終了コード0になることを確認した。
 - `composer validate --no-check-publish`、`composer check-platform`、`composer lint`、`composer analyse`、`composer test`、`composer audit` が成功した。`composer test` は既存のブラウザタイトル、フォルダ件数、バージョン、アップロードフォームと新規ポスト量子暗号テストをすべて通過した。
 - `npm ci`、`npm run lint`、`npm run type-check`、`npm run build`、`npm audit`、`npm run test:isolated` が成功した。隔離テストはREST 50リクエストと、実Chromiumでの差し替え／コメント編集、タブ、キャンセル、再表示、入力検証を確認した。ビルド後の配布アセットに内容差分はなかった。
-- markdownlintでREADME、CHANGELOG、変更したdocs、`how-to-update.md`、`findings.md`、`verification.md`、`SECURITY.md` を検査し、エラー0件だった。
-- Dockerイメージの実ビルドは、この環境にDockerがないため未実施。リモートCIのDockerジョブと公開workflowの結果は、タグ公開後に確認する。
+- markdownlintでREADME、CHANGELOG、変更したdocs、`how-to-update.md`、`findings.md`、`verification.md`、`SECURITY.md` を検査し、エラー0件だった。actionlintでも変更した公開workflowを含む全workflowが成功した。
+- mainの `a0215bf` に対する[CI](https://github.com/roflsunriz/Enhandiy/actions/runs/47173143929)と[公開前検査](https://github.com/roflsunriz/Enhandiy/actions/runs/47173144067)が成功した。CIのDockerビルドを含む全ジョブが成功している。
+- タグ `v5.0.0` の[公開workflow](https://github.com/roflsunriz/Enhandiy/actions/runs/47173712690)が成功し、[正式Release](https://github.com/roflsunriz/Enhandiy/releases/tag/v5.0.0)を公開した。ZIPとTAR.GZのサイズをAPIで確認し、ZIPをダウンロードして同梱の `backend/lib/pqcrypto-compat`、`pq-crypto.php`、移行・テストスクリプトが含まれ、`backend/config/config.php`、`.env`、`node_modules` が含まれないことを確認した。
+- 公開ZIPを一時領域へ展開し、Composerを実行せずに `php infrastructure/scripts/test-pq-encryption.php` を実行して成功した。配布物だけでポスト量子暗号と旧形式移行のテストが完結することを確認した。
+- Release本文には、初回アクセス時の自動移行、v4.x以前への非互換、DBと設定のセットバックアップ、64ビットPHP、`key` 変更禁止、純PHP実装が未監査である旨の警告が含まれることを確認した。
 
 ## 2026-11-20 v4.5.4 PHPセキュリティ更新
 
