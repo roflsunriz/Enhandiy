@@ -8,6 +8,8 @@
     
     <!-- 除外パス -->
     <exclude-pattern>vendor/*</exclude-pattern>
+    <!-- Vendored third-party source keeps its upstream formatting. -->
+    <exclude-pattern>backend/lib/pqcrypto-compat/*</exclude-pattern>
     <!-- User-owned deployment configuration is not repository source. -->
     <exclude-pattern>backend/config/config.php</exclude-pattern>
     

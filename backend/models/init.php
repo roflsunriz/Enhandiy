@@ -8,6 +8,8 @@ use PDO;
 use PDOException;
 use Throwable;
 
+require_once __DIR__ . '/../core/security.php';
+
 /**
  * アプリケーション初期化スクリプト
  *
@@ -36,6 +38,7 @@ class AppInitializer
         $this->initializeDatabase();
         $this->setupDatabase();
         $this->runAutoMigrationsIfNeeded();
+        $this->migrateEncryptionToPostQuantum();
 
         return $this->db;
     }
@@ -64,6 +67,12 @@ class AppInitializer
             if (!extension_loaded($ext)) {
                 $this->throwError("Required PHP extension '{$ext}' is not loaded.");
             }
+        }
+
+        if (!PostQuantumCrypto::isAvailable()) {
+            $this->throwError(
+                'Post-quantum encryption requires 64-bit PHP and the bundled ML-KEM-768 implementation.'
+            );
         }
     }
 
@@ -228,6 +237,16 @@ class AppInitializer
 
             $this->db->exec($logQuery);
 
+            // アプリケーション設定・移行状態の管理
+            $metaQuery = "
+                CREATE TABLE IF NOT EXISTS app_meta(
+                    meta_key TEXT PRIMARY KEY,
+                    meta_value TEXT,
+                    updated_at INTEGER DEFAULT (strftime('%s', 'now'))
+                )";
+
+            $this->db->exec($metaQuery);
+
             // 既存データの移行（必要に応じて）
             // 先に不足カラムを追加してからインデックスを作成する
             $this->migrateExistingData();
@@ -384,6 +403,126 @@ class AppInitializer
         } catch (PDOException $e) {
             error_log('Auto migration check failed: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * 保存済みの認証キーをポスト量子封筒へ移行する。
+     *
+     * `app_meta` の完了フラグで一度だけ実行し、旧AES-GCM／ECB形式だけを
+     * 対象にする。復号できない行は削除せず残し、次回起動で再試行できる
+     * よう `pending` を記録する。
+     */
+    private function migrateEncryptionToPostQuantum(): void
+    {
+        try {
+            if ($this->getMetaValue('pq_encryption_migration_v1') === 'complete') {
+                return;
+            }
+
+            $targets = [
+                'uploaded' => ['replace_key'],
+                'tus_uploads' => ['dl_key', 'del_key', 'replace_key'],
+            ];
+            $migrated = 0;
+            $failed = 0;
+
+            foreach ($targets as $table => $columns) {
+                $tableColumns = array_column(
+                    $this->db->query("PRAGMA table_info({$table})")->fetchAll(),
+                    'name'
+                );
+
+                foreach ($columns as $column) {
+                    if (!in_array($column, $tableColumns, true)) {
+                        continue;
+                    }
+
+                    $select = $this->db->query(
+                        "SELECT id, {$column} FROM {$table} "
+                        . "WHERE {$column} IS NOT NULL AND {$column} <> ''"
+                    );
+                    $rows = $select->fetchAll();
+                    if ($rows === []) {
+                        continue;
+                    }
+
+                    $this->db->beginTransaction();
+                    try {
+                        $update = $this->db->prepare(
+                            "UPDATE {$table} SET {$column} = :value WHERE id = :id"
+                        );
+
+                        foreach ($rows as $row) {
+                            try {
+                                $result = SecurityUtils::migrateEncryptedValue(
+                                    (string)$row[$column],
+                                    $this->config['key']
+                                );
+                                if ($result['migrated']) {
+                                    $update->execute([
+                                        ':value' => $result['value'],
+                                        ':id' => $row['id'],
+                                    ]);
+                                    $migrated++;
+                                }
+                            } catch (Throwable $e) {
+                                $failed++;
+                                error_log(sprintf(
+                                    'PQ migration failed for %s.%s id=%s: %s',
+                                    $table,
+                                    $column,
+                                    (string)$row['id'],
+                                    $e->getMessage()
+                                ));
+                            }
+                        }
+
+                        $this->db->commit();
+                    } catch (Throwable $e) {
+                        if ($this->db->inTransaction()) {
+                            $this->db->rollBack();
+                        }
+                        $failed++;
+                        error_log("PQ migration transaction failed for {$table}.{$column}: " . $e->getMessage());
+                    }
+                }
+            }
+
+            if ($failed === 0) {
+                $this->setMetaValue('pq_encryption_migration_v1', 'complete');
+                error_log("PQ encryption migration completed ({$migrated} values).");
+            } else {
+                $this->setMetaValue('pq_encryption_migration_v1', 'pending');
+                error_log(
+                    "PQ encryption migration left {$failed} values unchanged; "
+                    . "they will be retried on the next request."
+                );
+            }
+        } catch (Throwable $e) {
+            error_log('PQ encryption migration check failed: ' . $e->getMessage());
+        }
+    }
+
+    private function getMetaValue(string $key): ?string
+    {
+        $stmt = $this->db->prepare('SELECT meta_value FROM app_meta WHERE meta_key = :key');
+        $stmt->execute([':key' => $key]);
+        $value = $stmt->fetchColumn();
+
+        return $value === false ? null : (string)$value;
+    }
+
+    private function setMetaValue(string $key, string $value): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT OR REPLACE INTO app_meta (meta_key, meta_value, updated_at) '
+            . 'VALUES (:key, :value, :updated_at)'
+        );
+        $stmt->execute([
+            ':key' => $key,
+            ':value' => $value,
+            ':updated_at' => time(),
+        ]);
     }
 
     /**

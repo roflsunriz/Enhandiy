@@ -931,7 +931,7 @@ class FileApiHandler
             $cfg = $configObj->index();
 
             // 安定的な共有トークン生成（ダウンロード側と一致させる）
-            $shareKey = hash('sha256', $shareKeySource . '|' . $cfg['key']);
+            $shareKey = SecurityUtils::generateShareToken((string)$shareKeySource, (string)$cfg['key']);
 
             // ダウンロードURL（public/download.php 経由: 制限/有効期限を厳密に適用）
             $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');

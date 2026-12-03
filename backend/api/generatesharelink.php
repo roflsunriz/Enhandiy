@@ -182,14 +182,8 @@ if ($should_update) {
     $current_expires_at = $expires_at;
 }
 
-// 共有用のトークンを生成（セキュアなGCMモード使用）
-try {
-    $share_key = bin2hex(SecurityUtils::encryptSecure($share_key_source, $ret['key']));
-} catch (Exception $e) {
-    error_log('Share link generation failed: ' . $e->getMessage());
-    header('Location: ./');
-    exit;
-}
+// 共有用のトークンを生成（HMAC-SHA256。暗号化キーは出力しない）
+$share_key = SecurityUtils::generateShareToken((string)$share_key_source, (string)$ret['key']);
 
 // 現在のプロトコルとホストを取得してベースURLを構築
 $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'

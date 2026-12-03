@@ -79,6 +79,15 @@ jobs:
             END { if (!found) exit 1 }
           ' CHANGELOG.md >> release_body.md
 
+          # v5.0.0 は保存暗号化方式が変わるため、Release 冒頭にも注意を出す
+          if [ "$VERSION" = "5.0.0" ]; then
+            cat >> release_body.md << 'EOF'
+
+          > [!WARNING]
+          > v5.0.0 は保存暗号化を ML-KEM-768 + AES-256-GCM へ移行します。初回アクセスで既存DBが自動変換され、v4.x以前では新しい値を復号できません。更新前に `db/uploader.db` と `backend/config/config.php` をセットでバックアップしてください。64ビットPHPが必要で、移行後に `key` を変更すると既存値は復号できません。純PHPのML-KEM実装はまだ独立監査を受けていません。
+          EOF
+          fi
+
           # インストール手順を追加
           cat >> release_body.md << 'EOF'
 

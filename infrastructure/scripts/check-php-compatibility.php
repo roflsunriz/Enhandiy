@@ -22,6 +22,11 @@ $isSafeVersion = $isFutureSupportedMinor
 echo "=== PHP実行環境チェック ===\n";
 echo '現在のPHPバージョン: ' . PHP_VERSION . "\n";
 
+$is64Bit = PHP_INT_SIZE >= 8;
+echo $is64Bit
+    ? "✅ 64ビットPHP\n"
+    : "❌ 64ビットPHPではありません（ポスト量子暗号に必要）\n";
+
 if (!$isSafeVersion) {
     fwrite(
         STDERR,
@@ -43,7 +48,7 @@ foreach ($requiredExtensions as $extension) {
     fwrite(STDERR, "❌ 拡張機能 '{$extension}' が利用できません\n");
 }
 
-if (!$isSafeVersion || $missingExtensions !== []) {
+if (!$isSafeVersion || !$is64Bit || $missingExtensions !== []) {
     exit(1);
 }
 

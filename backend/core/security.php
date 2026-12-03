@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
+// phpcs:disable PSR1.Files.SideEffects
+
 namespace Enhandiy;
 
 use PDO;
 use Exception;
+
+require_once __DIR__ . '/pq-crypto.php';
 
 /**
  * セキュリティユーティリティクラス
@@ -912,27 +916,42 @@ class SecurityUtils
     }
 
     /**
-     * セキュアな暗号化（AES-256-GCM）
+     * セキュアな暗号化（ML-KEM-768 + AES-256-GCM）
      */
     public static function encryptSecure(string $data, string $key): string
     {
-        $iv = random_bytes(12); // GCMでは12バイトのIVが推奨
-        $tag = '';
-
-        $encrypted = openssl_encrypt($data, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
-
-        if ($encrypted === false) {
-            throw new Exception('暗号化に失敗しました');
-        }
-
-        // IV + TAG + 暗号化データを結合してbase64エンコード
-        return base64_encode($iv . $tag . $encrypted);
+        return PostQuantumCrypto::encrypt($data, $key);
     }
 
     /**
-     * セキュアな復号化（AES-256-GCM）
+     * セキュアな復号化（ML-KEM-768 + AES-256-GCM）
+     *
+     * 旧版の AES-256-GCM と AES-256-ECB で保存された値も読み取れる。
+     * 書き込みは常にポスト量子封筒形式になる。
      */
     public static function decryptSecure(string $encryptedData, string $key): string
+    {
+        if (PostQuantumCrypto::isEnvelope($encryptedData)) {
+            return PostQuantumCrypto::decrypt($encryptedData, $key);
+        }
+
+        try {
+            return self::decryptLegacyGcm($encryptedData, $key);
+        } catch (Exception $gcmError) {
+            try {
+                return self::decryptLegacyECB($encryptedData, $key);
+            } catch (Exception $ecbError) {
+                throw new Exception('復号化に失敗しました', 0, $gcmError);
+            }
+        }
+    }
+
+    /**
+     * 旧版の AES-256-GCM 保存値を復号する。
+     *
+     * 形式: base64(IV(12) | TAG(16) | 暗号化データ)
+     */
+    public static function decryptLegacyGcm(string $encryptedData, string $key): string
     {
         $data = base64_decode($encryptedData);
 
@@ -947,7 +966,7 @@ class SecurityUtils
         $decrypted = openssl_decrypt($encrypted, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
 
         if ($decrypted === false) {
-            throw new Exception('復号化に失敗しました');
+            throw new Exception('レガシーGCM復号化に失敗しました');
         }
 
         return $decrypted;
@@ -966,6 +985,95 @@ class SecurityUtils
         }
 
         return $decrypted;
+    }
+
+    /**
+     * 値がポスト量子封筒形式か。
+     */
+    public static function isPostQuantumCiphertext(string $value): bool
+    {
+        return PostQuantumCrypto::isEnvelope($value);
+    }
+
+    /**
+     * 旧形式の保存値をポスト量子封筒へ再暗号化する。
+     *
+     * @return array{value: string, migrated: bool}
+     */
+    public static function migrateEncryptedValue(string $value, string $key): array
+    {
+        if ($value === '' || self::isPostQuantumCiphertext($value)) {
+            return ['value' => $value, 'migrated' => false];
+        }
+
+        $plaintext = self::decryptSecure($value, $key);
+
+        return [
+            'value' => self::encryptSecure($plaintext, $key),
+            'migrated' => true,
+        ];
+    }
+
+    /**
+     * 共有リンクトークンを生成する。
+     *
+     * HMAC-SHA256 は量子計算機でも鍵長に応じた安全性を保つため、
+     * 共有トークンには暗号化ではなく鍵付きハッシュを使う。
+     */
+    public static function generateShareToken(string $source, string $key): string
+    {
+        return hash_hmac('sha256', 'enhandiy-share-v2|' . $source, $key);
+    }
+
+    /**
+     * 共有リンクトークンを検証する。
+     */
+    public static function verifyShareToken(string $token, string $source, string $key): bool
+    {
+        return hash_equals(self::generateShareToken($source, $key), $token);
+    }
+
+    /**
+     * 旧版の共有リンクトークンを検証する。
+     */
+    public static function verifyLegacyShareToken(string $token, string $source, string $key): bool
+    {
+        if (hash_equals(hash('sha256', $source . '|' . $key), $token)) {
+            return true;
+        }
+
+        if ($source !== '') {
+            try {
+                $expected = bin2hex(openssl_encrypt(
+                    $source,
+                    'aes-256-ecb',
+                    $key,
+                    OPENSSL_RAW_DATA
+                ));
+                if (hash_equals($expected, $token)) {
+                    return true;
+                }
+            } catch (Exception $e) {
+                // 旧形式の検証失敗は、次の旧形式の試行へ進む。
+            }
+        }
+
+        $decoded = @hex2bin($token);
+        if ($decoded === false) {
+            return false;
+        }
+
+        try {
+            $plaintext = self::decryptLegacyGcm($decoded, $key);
+        } catch (Exception $gcmError) {
+            try {
+                $plaintext = self::decryptLegacyECB($decoded, $key);
+            } catch (Exception $ecbError) {
+                return false;
+            }
+        }
+
+        return hash_equals($source, $plaintext);
     }
 
     /**

@@ -13,6 +13,7 @@
     ],
     "require": {
         "php": ">=8.2.36 <8.3 || >=8.3.37 <8.4 || >=8.4.28 <8.5 || >=8.5.13 <9",
+        "php-64bit": "*",
         "ext-pdo": "*",
         "ext-sqlite3": "*",
         "ext-openssl": "*",
@@ -24,6 +25,9 @@
         "phpstan/phpstan": "^2.2"
     },
     "autoload": {
+        "psr-4": {
+            "ParagonIE\\PQCrypto\\": "backend/lib/pqcrypto-compat/src/"
+        },
         "classmap": [
             "backend/models/"
         ]
@@ -36,11 +40,13 @@
         "lint": "@php vendor/bin/phpcs",
         "analyse": "@php vendor/bin/phpstan analyse --no-progress --memory-limit=512M",
         "check-syntax": "find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l",
+        "check-pq": "php infrastructure/scripts/check-pq-encryption.php",
         "test": [
             "php infrastructure/scripts/test-browser-title.php",
             "php infrastructure/scripts/test-folder-file-counts.php",
             "php infrastructure/scripts/test-version.php",
-            "php infrastructure/scripts/test-upload-form.php"
+            "php infrastructure/scripts/test-upload-form.php",
+            "php infrastructure/scripts/test-pq-encryption.php"
         ],
         "release": "php infrastructure/scripts/release.php"
     }

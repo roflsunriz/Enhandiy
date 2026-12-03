@@ -208,35 +208,20 @@ function validateLegacyShareLink($id, $dlkey, $config, $db, $logger)
         $share_key_source = 'no_key_file_' . $id;
     }
 
-    $validToken = false;
+    $validToken = SecurityUtils::verifyShareToken(
+        (string)$dlkey,
+        (string)$share_key_source,
+        (string)$config['key']
+    );
 
-    // 新形式（安定トークン: HMAC的な固定ハッシュ）で検証
-    $expectedToken = hash('sha256', $share_key_source . '|' . $config['key']);
-    if ($dlkey === $expectedToken) {
-        $validToken = true;
-    }
-
-    // 新形式で一致しない場合は、レガシーのECB形式も試行（DLキーが設定されている場合のみ）
-    if (!$validToken && !empty($origin_dlkey) && trim((string)$origin_dlkey) !== '') {
-        // レガシーのECB形式で検証（DLキーが設定されている場合のみ）
-        try {
-            if (PHP_MAJOR_VERSION == '5' and PHP_MINOR_VERSION == '3') {
-                $expectedToken = bin2hex(openssl_encrypt($origin_dlkey, 'aes-256-ecb', $config['key'], true));
-            } else {
-                $expectedToken = bin2hex(openssl_encrypt(
-                    $origin_dlkey,
-                    'aes-256-ecb',
-                    $config['key'],
-                    OPENSSL_RAW_DATA
-                ));
-            }
-
-            if ($dlkey === $expectedToken) {
-                $validToken = true;
-                $logger->info('Legacy ECB token used', ['file_id' => $id]);
-            }
-        } catch (Exception $e) {
-            $logger->warning('Legacy token verification failed', ['error' => $e->getMessage()]);
+    if (!$validToken) {
+        $validToken = SecurityUtils::verifyLegacyShareToken(
+            (string)$dlkey,
+            (string)$share_key_source,
+            (string)$config['key']
+        );
+        if ($validToken) {
+            $logger->info('Legacy share token used', ['file_id' => $id]);
         }
     }
 
