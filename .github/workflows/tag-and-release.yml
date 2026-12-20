@@ -22,6 +22,8 @@ on:
         required: false
         type: string
 
+permissions: {}
+
 jobs:
   validate-and-tag:
     name: 🔍 Validate and Create Tag

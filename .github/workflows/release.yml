@@ -16,13 +16,14 @@ on:
         default: false
         type: boolean
 
+permissions: {}
+
 jobs:
   create-release:
     name: 📦 Create Release
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
       
     steps:
       - name: 🔄 Checkout code

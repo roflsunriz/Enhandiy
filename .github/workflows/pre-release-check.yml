@@ -17,6 +17,9 @@ on:
       - 'main'
       - 'release/*'
 
+permissions:
+  contents: read
+
 jobs:
   quality-check:
     name: 🧪 Quality Assurance
