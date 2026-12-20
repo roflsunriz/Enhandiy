@@ -12,6 +12,8 @@ Docker Desktopで `docker build -t enhandiy-test ./infrastructure/docker/` を�
 
 稼働中の設定、DB、保存ファイル、認証情報は変更していない。mainの `d215475` に対する[CI](https://github.com/roflsunriz/Enhandiy/actions/runs/50593870445)、[公開前検査](https://github.com/roflsunriz/Enhandiy/actions/runs/50593870461)、[CodeQL](https://github.com/roflsunriz/Enhandiy/actions/runs/50593870407)が成功し、CodeQLの未解決アラートは0件になった。同じcommitのタグ `v5.0.1` から[正式Release](https://github.com/roflsunriz/Enhandiy/releases/tag/v5.0.1)を公開した。[公開workflow](https://github.com/roflsunriz/Enhandiy/actions/runs/50594075402)の成功後にZIPとTAR.GZをダウンロードし、公開assetのSHA-256（ZIP: `fb07df39d5da0ee155fc486b6a4b6c343658c08ca263d284798145e32ab0fd1f`、TAR.GZ: `173a16f95b4ec1ed94e8c80adf5ed5b75f67262826817a373ac6f4cc5046359d`）と一致することを確認した。ZIPには新しいPHPポリシー・構文検査スクリプトと設定テンプレートが含まれ、`backend/config/config.php`、`.env`、`node_modules` は含まれない。展開した配布物だけでPHP実行環境ポリシーの回帰テストも成功した。
 
+2026-12-20に5chソフトウェア板のNicoCache27スレ（`software/1769353155`）へ、v5.0.1のPHP Apacheモジュール脆弱性対応、対象PHP版、更新後のWebワーカー再起動、正式Release URLを告知した。投稿後のスレッド取得で `>>108` として本文とRelease URLが反映されたことを確認した。
+
 ## 2026-12-20: TypeScript 7.1・Bun 1.5への移行
 
 - frontendでnpmの固定インストール後、Bun 1.5.0とTypeScript 7.1.2によるnative lint／format、型検査、build、4件のプロセス検査、50件のREST検査、実Chrome UI回帰、npm auditを実行して成功した。
