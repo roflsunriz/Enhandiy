@@ -10,7 +10,7 @@ PHP公式の[2026年12月17日セキュリティリリース](https://www.php.ne
 
 Docker Desktopで `docker build -t enhandiy-test ./infrastructure/docker/` を実行し、`php:8.5.14-apache` からのビルドに成功した。完成イメージでPHP 8.5.14、pdo、pdo_sqlite、sqlite3、mbstring、opensslを確認し、マウントした配布対象で `check-php-compatibility.php` が成功した。共有設定とパンくずにHTML形式の攻撃文字列を渡す実Chrome回帰を追加し、DOM注入・イベント実行が起きないことを確認した。actionlint 1.7.12で変更したCIを含む全workflowを構文検査し、エラーはなかった。既存のpre-release／release workflowにはShellCheckのinfo・warningが出るが、今回のPHP版更新箇所には該当しない。更新したMarkdownはmarkdownlintで成功した。
 
-稼働中の設定、DB、保存ファイル、認証情報は変更していない。GitHub CI、タグ、正式Release、配布物の検証結果は公開後にこの節へ追記する。
+稼働中の設定、DB、保存ファイル、認証情報は変更していない。mainの `d215475` に対する[CI](https://github.com/roflsunriz/Enhandiy/actions/runs/50593870445)、[公開前検査](https://github.com/roflsunriz/Enhandiy/actions/runs/50593870461)、[CodeQL](https://github.com/roflsunriz/Enhandiy/actions/runs/50593870407)が成功し、CodeQLの未解決アラートは0件になった。同じcommitのタグ `v5.0.1` から[正式Release](https://github.com/roflsunriz/Enhandiy/releases/tag/v5.0.1)を公開した。[公開workflow](https://github.com/roflsunriz/Enhandiy/actions/runs/50594075402)の成功後にZIPとTAR.GZをダウンロードし、公開assetのSHA-256（ZIP: `fb07df39d5da0ee155fc486b6a4b6c343658c08ca263d284798145e32ab0fd1f`、TAR.GZ: `173a16f95b4ec1ed94e8c80adf5ed5b75f67262826817a373ac6f4cc5046359d`）と一致することを確認した。ZIPには新しいPHPポリシー・構文検査スクリプトと設定テンプレートが含まれ、`backend/config/config.php`、`.env`、`node_modules` は含まれない。展開した配布物だけでPHP実行環境ポリシーの回帰テストも成功した。
 
 ## 2026-12-20: TypeScript 7.1・Bun 1.5への移行
 
