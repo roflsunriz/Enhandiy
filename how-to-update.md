@@ -24,7 +24,7 @@ PHP 8.2.36／8.3.37／8.4.28／8.5.13以降のいずれか、Composer、Node.js 
 
 リポジトリ直下で `composer install`、`composer check-platform`、`composer validate --no-check-publish`、`composer lint`、`composer analyse`、`composer test`、`composer audit` を実行します。PHPの名前空間とヘッダー順序を含むPSR12、静的解析、件数・表示・バージョン・フォームの回帰を検査します。
 
-`frontend` で `npm ci`、`npm run lint`、`npm run type-check`、`npm run build`、`npm audit` を実行します。`--legacy-peer-deps` は不要です。TS7の型検査CLIとlint用TS6 APIは、[Microsoftの公式併用手順](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6-0)に従う別名依存です。パッケージを更新するときは両方の互換性を確認し、lockfileを通常のnpmコマンドで生成してください。
+`frontend` で `npm ci`、`bun run lint`、`bun run format:check`、`bun run type-check`、`bun run build`、`npm audit` を実行します。TypeScript 7.1の型検査とBun 1.5のネイティブlint／formatを使います。パッケージを更新するときは`package-lock.json`を通常のnpmコマンドで再生成してください。
 
 CIは各マイナー版の修正済み最小版（PHP 8.2.36／8.3.37／8.4.28／8.5.13）とNode 24で上記の検査を実行し、Dockerビルドは `docker build -t enhandiy-test ./infrastructure/docker/` で確認します。失敗を警告へ置き換えて成功扱いにしません。動的なGitHub管理のAIレビューがモデルエラーで失敗する場合は、そのrunのログを記録し、通常CIやCodeQLと区別してください。
 
@@ -62,9 +62,9 @@ PHPクラス・呼び出し元は同じコミットのファイル一式で更�
 
 ## コメント編集・差し替えの更新と回帰検証
 
-サポート対象の修正版PHP（pdo_sqlite・mbstring・openssl）、Node.js 24以上、Google Chromeを用意し、`frontend` で `npm ci`、`npm run build`、`npm run test:isolated` を実行します。ChromeやPHPの実バイナリが標準パスにない場合は、`CHROME_BINARY`／`PHP_BINARY` に実行ファイルのパスを設定します。
+サポート対象の修正版PHP（pdo_sqlite・mbstring・openssl）、Node.js 24以上、Bun 1.5.0、Google Chromeを用意し、`frontend` で `npm ci`、`bun run build`、`bun run test:isolated` を実行します。ChromeやPHPの実バイナリが標準パスにない場合は、`CHROME_BINARY`／`PHP_BINARY` に実行ファイルのパスを設定します。
 
-テストは専用の一時DB・保存領域・架空の認証値・独立したブラウザを自動作成して終了時に削除します。稼働設定や実データを読み込まず、公開サイトを検証先にしません。APIだけを確認する場合は `npm run test:comment-api`、UIだけなら `npm run test:edit-dialog` を使えます。
+テストは専用の一時DB・保存領域・架空の認証値・独立したブラウザを自動作成して終了時に削除します。稼働設定や実データを読み込まず、公開サイトを検証先にしません。APIだけを確認する場合は `bun run test:comment-api`、UIだけなら `bun run test:edit-dialog` を使えます。
 
 更新時はPHP一式とビルド済み `backend/public/assets` を同じ版に揃え、ブラウザを再読み込みします。IDの修正にはフロントエンド、コメント認証の修正にはPHPの更新が必要です。ユーザー所有の `backend/config/config.php`、DB、保存ファイルを置き換えず、DBの移行も行いません。問題があれば同じファイル一式を直前の版へ戻して再検査します。
 
@@ -74,7 +74,7 @@ PHPクラス・呼び出し元は同じコミットのファイル一式で更�
 
 1. `composer test` で空のツリー、複数階層の総数、ルートファイルの除外、追加・移動・削除による祖先の更新、5000階層、1クエリでの取得、循環検出を確認します。
 2. テスト専用のデータベース・保存領域・設定を使う環境で `PLAYWRIGHT_BASE_URL` と `PW_MASTER_KEY` を設定します。ユーザーの稼働中環境をテスト先にしないでください。
-3. `frontend` で `npm run test:e2e -- folder-file-counts.spec.ts` を実行します。全一覧API、初期HTML、グリッド／リスト、追加・移動・削除、フォルダ遷移、再読み込みを確認します。
+3. `frontend` で `bun run test:e2e -- folder-file-counts.spec.ts` を実行します。全一覧API、初期HTML、グリッド／リスト、追加・移動・削除、フォルダ遷移、再読み込みを確認します。
 4. 更新後に旧版のPHPが混在しないよう、共通集計ファイルを各呼び出し元と一緒に配置します。問題がある場合は同じファイル一式を直前の版へ戻します。データベースの変更はありません。
 
 ## Dependabot PR の更新

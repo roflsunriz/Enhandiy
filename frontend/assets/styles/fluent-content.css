@@ -156,7 +156,10 @@ body .file-manager-v2 {
   border-radius: var(--fluent-radius-lg);
   background: var(--fluent-surface-solid);
   box-shadow: var(--fluent-shadow-2);
-  transition: border-color var(--fluent-motion), box-shadow var(--fluent-motion), transform var(--fluent-motion);
+  transition:
+    border-color var(--fluent-motion),
+    box-shadow var(--fluent-motion),
+    transform var(--fluent-motion);
 }
 
 .file-grid-item:hover {
@@ -168,7 +171,9 @@ body .file-manager-v2 {
 .file-grid-item.selected {
   border-color: var(--fluent-accent);
   background: var(--fluent-surface-solid);
-  box-shadow: 0 0 0 2px rgba(15, 108, 189, 0.18), var(--fluent-shadow-8);
+  box-shadow:
+    0 0 0 2px rgba(15, 108, 189, 0.18),
+    var(--fluent-shadow-8);
 }
 
 .file-grid-item__checkbox {
@@ -504,8 +509,13 @@ body .file-manager-v2 {
 }
 
 @keyframes fluent-loading {
-  0%, 100% { opacity: 0.76; }
-  50% { opacity: 1; }
+  0%,
+  100% {
+    opacity: 0.76;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 /* Upload experience */
@@ -514,7 +524,11 @@ body .file-manager-v2 {
   border: 1.5px dashed #9fbfdd;
   border-radius: var(--fluent-radius-lg);
   background: linear-gradient(145deg, #f8fbff, #eff6fc);
-  transition: border-color var(--fluent-motion), background var(--fluent-motion), box-shadow var(--fluent-motion), transform var(--fluent-motion);
+  transition:
+    border-color var(--fluent-motion),
+    background var(--fluent-motion),
+    box-shadow var(--fluent-motion),
+    transform var(--fluent-motion);
 }
 
 .drag-drop-area:hover,

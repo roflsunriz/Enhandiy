@@ -24,7 +24,7 @@ export interface ApiEndpoints {
 }
 
 // HTTPメソッド
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
+export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
 
 // APIリクエストオプション
 export interface ApiRequestOptions {

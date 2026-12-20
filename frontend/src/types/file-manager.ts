@@ -2,16 +2,16 @@
  * FileManagerコンポーネント関連の型定義
  */
 
-import { FileData } from './global';
+import { FileData } from "./global";
 
 // ソートの方向
-export type SortDirection = 'asc' | 'desc';
+export type SortDirection = "asc" | "desc";
 
 // ソートのフィールド
-export type SortField = 'name' | 'size' | 'date' | 'type';
+export type SortField = "name" | "size" | "date" | "type";
 
 // ビューモード
-export type ViewMode = 'grid' | 'list';
+export type ViewMode = "grid" | "list";
 
 // ファイルマネージャーの状態
 export interface FileManagerState {
@@ -29,13 +29,13 @@ export interface FileManagerState {
 
 // ファイルマネージャーのイベント
 export interface FileManagerEvents {
-  'files-updated': CustomEvent<{ files: FileData[] }>;
-  'file-selected': CustomEvent<{ file: FileData }>;
-  'files-bulk-selected': CustomEvent<{ files: FileData[] }>;
-  'page-changed': CustomEvent<{ page: number }>;
-  'view-mode-changed': CustomEvent<{ mode: ViewMode }>;
-  'search-changed': CustomEvent<{ query: string }>;
-  'sort-changed': CustomEvent<{ field: SortField; direction: SortDirection }>;
+  "files-updated": CustomEvent<{ files: FileData[] }>;
+  "file-selected": CustomEvent<{ file: FileData }>;
+  "files-bulk-selected": CustomEvent<{ files: FileData[] }>;
+  "page-changed": CustomEvent<{ page: number }>;
+  "view-mode-changed": CustomEvent<{ mode: ViewMode }>;
+  "search-changed": CustomEvent<{ query: string }>;
+  "sort-changed": CustomEvent<{ field: SortField; direction: SortDirection }>;
 }
 
 // ドラッグ&ドロップの状態
@@ -52,12 +52,13 @@ export interface UploadProgress {
   loaded: number;
   total: number;
   percentage: number;
-  status: 'pending' | 'uploading' | 'completed' | 'error';
+  status: "pending" | "uploading" | "completed" | "error";
   error?: string;
 }
 
 // ファイル操作のアクション
-export type FileAction = 'download' | 'delete' | 'share' | 'edit' | 'move' | 'copy';
+export type FileAction =
+  "download" | "delete" | "share" | "edit" | "move" | "copy";
 
 // ファイル操作の結果
 export interface FileActionResult {

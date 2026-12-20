@@ -39,7 +39,7 @@ export interface AppConfig {
   allow_comment_edit: boolean;
   allow_file_replace: boolean;
   folders_enabled: boolean;
-  upload_method_priority: 'resumable' | 'normal';
+  upload_method_priority: "resumable" | "normal";
   upload_fallback_enabled: boolean;
   csrf_token: string;
 }
@@ -55,8 +55,14 @@ export interface ApiResponse<T = unknown> {
 // ファイルマネージャーのオプション
 export interface FileManagerOptions {
   itemsPerPage?: number;
-  defaultSort?: 'name_asc' | 'name_desc' | 'size_asc' | 'size_desc' | 'date_asc' | 'date_desc';
-  defaultView?: 'grid' | 'list';
+  defaultSort?:
+    | "name_asc"
+    | "name_desc"
+    | "size_asc"
+    | "size_desc"
+    | "date_asc"
+    | "date_desc";
+  defaultView?: "grid" | "list";
 }
 
 // イベントハンドラー型
@@ -65,11 +71,15 @@ export type EventHandler<T = Event> = (_event: T) => void;
 // グローバルオブジェクトの拡張
 declare global {
   interface Window {
-    openShareModal?: (fileId: string, fileName: string, comment?: string) => void;
+    openShareModal?: (
+      fileId: string,
+      fileName: string,
+      comment?: string,
+    ) => void;
     fileData: FileData[];
     folderData: FolderData[];
     config: AppConfig;
-    fileManagerInstance?: import('../components/file-manager').FileManager;
+    fileManagerInstance?: import("../components/file-manager").FileManager;
     showError: (_message: string) => void;
     showSuccess: (_message: string) => void;
   }

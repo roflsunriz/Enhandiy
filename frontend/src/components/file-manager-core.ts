@@ -3,34 +3,41 @@
  * データ管理、フィルタリング、ソート、ページネーションなどの基本機能を担当
  */
 
-import { FileData, FileManagerOptions } from '../types/global';
-import { FileApi } from '../api/client';
-import { FileManagerState, ViewMode, SortField, SortDirection } from '../types/file-manager';
+import { FileData, FileManagerOptions } from "../types/global";
+import { FileApi } from "../api/client";
+import {
+  FileManagerState,
+  ViewMode,
+  SortField,
+  SortDirection,
+} from "../types/file-manager";
 
 export class FileManagerCore {
   public readonly container: HTMLElement;
   private state: FileManagerState;
-  
+
   // 依存コンポーネント（後から設定）
-  private renderer: import('../types/file-manager').IFileManagerRenderer | null = null;
-  private events: import('../types/file-manager').IFileManagerEvents | null = null;
+  private renderer:
+    import("../types/file-manager").IFileManagerRenderer | null = null;
+  private events: import("../types/file-manager").IFileManagerEvents | null =
+    null;
   private refreshPromise: Promise<void> | null = null;
   private refreshRequested = false;
 
   constructor(container: HTMLElement, options: FileManagerOptions = {}) {
     this.container = container;
-    
+
     this.state = {
       files: [],
       filteredFiles: [],
       currentPage: 1,
       itemsPerPage: options.itemsPerPage || 12,
-      searchQuery: '',
-      sortBy: options.defaultSort || 'date_desc',
-      viewMode: this.loadViewMode() || options.defaultView || 'grid',
+      searchQuery: "",
+      sortBy: options.defaultSort || "date_desc",
+      viewMode: this.loadViewMode() || options.defaultView || "grid",
       selectedFiles: new Set<string>(),
       isLoading: false,
-      isRefreshing: false
+      isRefreshing: false,
     };
   }
 
@@ -38,8 +45,8 @@ export class FileManagerCore {
    * 依存コンポーネントを設定
    */
   public setDependencies(
-    renderer: import('../types/file-manager').IFileManagerRenderer, 
-    events: import('../types/file-manager').IFileManagerEvents
+    renderer: import("../types/file-manager").IFileManagerRenderer,
+    events: import("../types/file-manager").IFileManagerEvents,
   ): void {
     this.renderer = renderer;
     this.events = events;
@@ -50,8 +57,8 @@ export class FileManagerCore {
    */
   public loadViewMode(): ViewMode | null {
     try {
-      const saved = localStorage.getItem('fileManager_viewMode');
-      return saved as ViewMode || null;
+      const saved = localStorage.getItem("fileManager_viewMode");
+      return (saved as ViewMode) || null;
     } catch {
       return null;
     }
@@ -62,7 +69,7 @@ export class FileManagerCore {
    */
   public saveViewMode(): void {
     try {
-      localStorage.setItem('fileManager_viewMode', this.state.viewMode);
+      localStorage.setItem("fileManager_viewMode", this.state.viewMode);
     } catch {
       // localStorage が使用できない場合は無視
     }
@@ -78,7 +85,7 @@ export class FileManagerCore {
     if (this.events) {
       this.events.init();
     }
-    
+
     // URLパラメータ監視機能を初期化
     this.initializeUrlParamWatcher();
   }
@@ -88,7 +95,7 @@ export class FileManagerCore {
    */
   public setFiles(files: FileData[]): void {
     // PHPからのデータを正規化
-    this.state.files = files.map(file => this.normalizeFileData(file));
+    this.state.files = files.map((file) => this.normalizeFileData(file));
     this.applyFiltersAndSort();
     this.render();
   }
@@ -98,40 +105,51 @@ export class FileManagerCore {
    */
   private normalizeFileData(file: FileData): FileData {
     const normalized = { ...file };
-    
+
     // name プロパティが存在しない場合は origin_file_name を使用
     if (!normalized.name && normalized.origin_file_name) {
       normalized.name = normalized.origin_file_name;
     }
-    
+
     // folder_id を文字列に正規化（比較時の型不一致を防止）
     if (normalized.folder_id !== undefined && normalized.folder_id !== null) {
       normalized.folder_id = String(normalized.folder_id);
     }
-    
+
     // upload_date の検証と正規化
     if (normalized.upload_date) {
       // 既にupload_dateがある場合でも、Unix timestampかどうかチェック
-      if (typeof normalized.upload_date === 'number' || /^\d+$/.test(normalized.upload_date)) {
-        const timestamp = typeof normalized.upload_date === 'number' ? normalized.upload_date : parseInt(normalized.upload_date);
-        normalized.upload_date = new Date(timestamp < 10000000000 ? timestamp * 1000 : timestamp).toISOString();
+      if (
+        typeof normalized.upload_date === "number" ||
+        /^\d+$/.test(normalized.upload_date)
+      ) {
+        const timestamp =
+          typeof normalized.upload_date === "number"
+            ? normalized.upload_date
+            : parseInt(normalized.upload_date);
+        normalized.upload_date = new Date(
+          timestamp < 10000000000 ? timestamp * 1000 : timestamp,
+        ).toISOString();
       }
     } else if (normalized.input_date) {
       // upload_date が存在しない場合は input_date から変換
-      const timestamp = typeof normalized.input_date === 'number' ? normalized.input_date : parseInt(normalized.input_date);
+      const timestamp =
+        typeof normalized.input_date === "number"
+          ? normalized.input_date
+          : parseInt(normalized.input_date);
       normalized.upload_date = new Date(timestamp * 1000).toISOString();
     }
-    
+
     // id を string に変換
-    if (typeof normalized.id === 'number') {
+    if (typeof normalized.id === "number") {
       normalized.id = normalized.id.toString();
     }
-    
+
     // type プロパティが存在しない場合はファイル名から推測
     if (!normalized.type && normalized.name) {
       normalized.type = this.guessFileTypeFromName(normalized.name);
     }
-    
+
     return normalized;
   }
 
@@ -139,37 +157,37 @@ export class FileManagerCore {
    * ファイル名からMIMEタイプを推測
    */
   private guessFileTypeFromName(filename: string): string {
-    const ext = filename.split('.').pop()?.toLowerCase() || '';
-    
+    const ext = filename.split(".").pop()?.toLowerCase() || "";
+
     const mimeMap: Record<string, string> = {
-      'jpg': 'image/jpeg',
-      'jpeg': 'image/jpeg',
-      'png': 'image/png',
-      'gif': 'image/gif',
-      'webp': 'image/webp',
-      'pdf': 'application/pdf',
-      'txt': 'text/plain',
-      'json': 'application/json',
-      'js': 'application/javascript',
-      'html': 'text/html',
-      'css': 'text/css',
-      'xml': 'application/xml',
-      'zip': 'application/zip',
-      'rar': 'application/x-rar-compressed',
-      '7z': 'application/x-7z-compressed',
-      'mp4': 'video/mp4',
-      'avi': 'video/x-msvideo',
-      'mp3': 'audio/mpeg',
-      'wav': 'audio/wav',
-      'doc': 'application/msword',
-      'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'xls': 'application/vnd.ms-excel',
-      'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'ppt': 'application/vnd.ms-powerpoint',
-      'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      png: "image/png",
+      gif: "image/gif",
+      webp: "image/webp",
+      pdf: "application/pdf",
+      txt: "text/plain",
+      json: "application/json",
+      js: "application/javascript",
+      html: "text/html",
+      css: "text/css",
+      xml: "application/xml",
+      zip: "application/zip",
+      rar: "application/x-rar-compressed",
+      "7z": "application/x-7z-compressed",
+      mp4: "video/mp4",
+      avi: "video/x-msvideo",
+      mp3: "audio/mpeg",
+      wav: "audio/wav",
+      doc: "application/msword",
+      docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      xls: "application/vnd.ms-excel",
+      xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      ppt: "application/vnd.ms-powerpoint",
+      pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     };
-    
-    return mimeMap[ext] || 'application/octet-stream';
+
+    return mimeMap[ext] || "application/octet-stream";
   }
 
   /**
@@ -248,7 +266,9 @@ export class FileManagerCore {
    * 選択されたファイルを取得
    */
   public getSelectedFiles(): FileData[] {
-    return this.state.files.filter(file => this.state.selectedFiles.has(file.id.toString()));
+    return this.state.files.filter((file) =>
+      this.state.selectedFiles.has(file.id.toString()),
+    );
   }
 
   /**
@@ -269,16 +289,22 @@ export class FileManagerCore {
    */
   public toggleAllSelection(): void {
     const currentPageFiles = this.getCurrentPageFiles();
-    const allSelected = currentPageFiles.every(file => this.state.selectedFiles.has(file.id.toString()));
-    
+    const allSelected = currentPageFiles.every((file) =>
+      this.state.selectedFiles.has(file.id.toString()),
+    );
+
     if (allSelected) {
       // 全選択解除
-      currentPageFiles.forEach(file => this.state.selectedFiles.delete(file.id.toString()));
+      currentPageFiles.forEach((file) =>
+        this.state.selectedFiles.delete(file.id.toString()),
+      );
     } else {
       // 全選択
-      currentPageFiles.forEach(file => this.state.selectedFiles.add(file.id.toString()));
+      currentPageFiles.forEach((file) =>
+        this.state.selectedFiles.add(file.id.toString()),
+      );
     }
-    
+
     this.render();
   }
 
@@ -294,9 +320,12 @@ export class FileManagerCore {
    * ファイルを更新
    */
   public updateFile(fileId: string, updates: Partial<FileData>): void {
-    const fileIndex = this.state.files.findIndex(file => file.id === fileId);
+    const fileIndex = this.state.files.findIndex((file) => file.id === fileId);
     if (fileIndex !== -1) {
-      this.state.files[fileIndex] = { ...this.state.files[fileIndex], ...updates };
+      this.state.files[fileIndex] = {
+        ...this.state.files[fileIndex],
+        ...updates,
+      };
       this.applyFiltersAndSort();
       this.render();
     }
@@ -306,7 +335,7 @@ export class FileManagerCore {
    * ファイルを削除
    */
   public removeFile(fileId: string): void {
-    this.state.files = this.state.files.filter(file => file.id !== fileId);
+    this.state.files = this.state.files.filter((file) => file.id !== fileId);
     this.state.selectedFiles.delete(fileId);
     this.applyFiltersAndSort();
     this.render();
@@ -328,8 +357,6 @@ export class FileManagerCore {
     this.applyFiltersAndSort();
     this.render();
   }
-
-
 
   /**
    * サーバーからファイルリストを再取得して更新
@@ -367,35 +394,48 @@ export class FileManagerCore {
     try {
       // 現在のフォルダIDを取得
       const urlParams = new URLSearchParams(window.location.search);
-      const folderId = urlParams.get('folder') || '';
+      const folderId = urlParams.get("folder") || "";
 
       // 空の `folder` パラメータが残っている場合は削除して履歴をクリーンアップ
       // （例: "?folder=" のような残骸を除去する）
-      if (urlParams.has('folder') && (urlParams.get('folder') === '' || urlParams.get('folder') === null)) {
-        urlParams.delete('folder');
-        const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '') + (window.location.hash || '');
+      if (
+        urlParams.has("folder") &&
+        (urlParams.get("folder") === "" || urlParams.get("folder") === null)
+      ) {
+        urlParams.delete("folder");
+        const newUrl =
+          window.location.pathname +
+          (urlParams.toString() ? "?" + urlParams.toString() : "") +
+          (window.location.hash || "");
         try {
-          window.history.replaceState({}, '', newUrl);
+          window.history.replaceState({}, "", newUrl);
         } catch {
           // replaceState が使えない環境では無視
         }
       }
-      
+
       // RESTエンドポイントから複合データを取得
-      const apiRes = await FileApi.getFiles(folderId || undefined, { includeFolders: true, includeBreadcrumb: true });
+      const apiRes = await FileApi.getFiles(folderId || undefined, {
+        includeFolders: true,
+        includeBreadcrumb: true,
+      });
       if (apiRes.success && apiRes.data) {
-        const data = apiRes.data as unknown as { files?: FileData[]; folders?: unknown[] };
-        
-        this.state.files = (data.files || []).map((file: FileData) => this.normalizeFileData(file));
-        
+        const data = apiRes.data as unknown as {
+          files?: FileData[];
+          folders?: unknown[];
+        };
+
+        this.state.files = (data.files || []).map((file: FileData) =>
+          this.normalizeFileData(file),
+        );
+
         // グローバルのフォルダデータを最新化（フォルダ名解決に使用）
         if (Array.isArray(data.folders)) {
-          (window as unknown as { folderData?: unknown[] }).folderData = data.folders;
+          (window as unknown as { folderData?: unknown[] }).folderData =
+            data.folders;
         }
         this.applyFiltersAndSort();
-        
-        
-        
+
         // 新しいファイルがアップロードされた可能性がある場合、最新ファイルのページに移動
         this.goToLatestFilePage();
         this.render();
@@ -404,10 +444,13 @@ export class FileManagerCore {
         // 更新ループ中に再生成されたボタンも操作不可の状態へ揃える。
         this.updateLoadingState();
       } else {
-        console.error('ファイルリスト更新エラー:', apiRes.error || 'データが無効です');
+        console.error(
+          "ファイルリスト更新エラー:",
+          apiRes.error || "データが無効です",
+        );
       }
     } catch (error) {
-      console.error('ファイルリストの更新に失敗:', error);
+      console.error("ファイルリストの更新に失敗:", error);
     }
   }
 
@@ -417,34 +460,38 @@ export class FileManagerCore {
   private updateLoadingState(): void {
     // ローディング状態に応じてUIを更新
     if (this.state.isLoading || this.state.isRefreshing) {
-      this.container.classList.add('file-manager--loading');
-      
+      this.container.classList.add("file-manager--loading");
+
       // アクションボタンを無効化
-      const actionButtons = this.container.querySelectorAll('.file-action-btn');
-      actionButtons.forEach(button => {
+      const actionButtons = this.container.querySelectorAll(".file-action-btn");
+      actionButtons.forEach((button) => {
         (button as HTMLButtonElement).disabled = true;
-        button.classList.add('disabled');
+        button.classList.add("disabled");
       });
       // リフレッシュボタンも無効化
-      const refreshBtn = this.container.querySelector('.file-manager__refresh-btn') as HTMLButtonElement | null;
+      const refreshBtn = this.container.querySelector(
+        ".file-manager__refresh-btn",
+      ) as HTMLButtonElement | null;
       if (refreshBtn) {
         refreshBtn.disabled = true;
-        refreshBtn.classList.add('disabled');
+        refreshBtn.classList.add("disabled");
       }
     } else {
-      this.container.classList.remove('file-manager--loading');
-      
+      this.container.classList.remove("file-manager--loading");
+
       // アクションボタンを有効化
-      const actionButtons = this.container.querySelectorAll('.file-action-btn');
-      actionButtons.forEach(button => {
+      const actionButtons = this.container.querySelectorAll(".file-action-btn");
+      actionButtons.forEach((button) => {
         (button as HTMLButtonElement).disabled = false;
-        button.classList.remove('disabled');
+        button.classList.remove("disabled");
       });
       // リフレッシュボタンも有効化
-      const refreshBtn = this.container.querySelector('.file-manager__refresh-btn') as HTMLButtonElement | null;
+      const refreshBtn = this.container.querySelector(
+        ".file-manager__refresh-btn",
+      ) as HTMLButtonElement | null;
       if (refreshBtn) {
         refreshBtn.disabled = false;
-        refreshBtn.classList.remove('disabled');
+        refreshBtn.classList.remove("disabled");
       }
     }
   }
@@ -464,7 +511,7 @@ export class FileManagerCore {
     this.checkUrlParams();
 
     // popstateイベントで戻る・進むボタンに対応
-    window.addEventListener('popstate', () => {
+    window.addEventListener("popstate", () => {
       this.checkUrlParams();
     });
   }
@@ -474,21 +521,23 @@ export class FileManagerCore {
    */
   private async checkUrlParams(): Promise<void> {
     const urlParams = new URLSearchParams(window.location.search);
-    const deleted = urlParams.get('deleted');
-    
-    if (deleted === 'success') {
+    const deleted = urlParams.get("deleted");
+
+    if (deleted === "success") {
       // deleted=successパラメータが検出された場合、UI更新を実行
       await this.refreshFromServer();
-      
+
       // FolderManagerがある場合も更新
       if (window.folderManager) {
         await window.folderManager.refreshAll();
       }
-      
+
       // URLパラメータをクリーンアップ（ブラウザ履歴を汚さずに）
-      urlParams.delete('deleted');
-      const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
-      window.history.replaceState({}, '', newUrl);
+      urlParams.delete("deleted");
+      const newUrl =
+        window.location.pathname +
+        (urlParams.toString() ? "?" + urlParams.toString() : "");
+      window.history.replaceState({}, "", newUrl);
     }
   }
 
@@ -497,13 +546,16 @@ export class FileManagerCore {
    */
   public getStats() {
     const selectedFiles = this.getSelectedFiles();
-    const totalSize = this.state.files.reduce((sum, file) => sum + file.size, 0);
-    
+    const totalSize = this.state.files.reduce(
+      (sum, file) => sum + file.size,
+      0,
+    );
+
     return {
       totalFiles: this.state.files.length,
       filteredFiles: this.state.filteredFiles.length,
       selectedFiles: selectedFiles.length,
-      totalSize
+      totalSize,
     };
   }
 
@@ -518,19 +570,24 @@ export class FileManagerCore {
    * 指定されたファイルIDを含むページに移動
    */
   public goToPageContainingFile(fileId: string): boolean {
-    const fileIndex = this.state.filteredFiles.findIndex(f => f.id.toString() === fileId);
+    const fileIndex = this.state.filteredFiles.findIndex(
+      (f) => f.id.toString() === fileId,
+    );
     if (fileIndex === -1) {
-      console.warn('FileManagerCore: 指定されたファイルが見つかりません:', fileId);
+      console.warn(
+        "FileManagerCore: 指定されたファイルが見つかりません:",
+        fileId,
+      );
       return false;
     }
-    
+
     const targetPage = Math.floor(fileIndex / this.state.itemsPerPage) + 1;
-    
+
     if (targetPage !== this.state.currentPage) {
       this.setPage(targetPage);
       return true;
     }
-    
+
     return false; // 既に正しいページにいる
   }
 
@@ -563,18 +620,19 @@ export class FileManagerCore {
     // 検索フィルター
     if (this.state.searchQuery) {
       const query = this.state.searchQuery.toLowerCase();
-      filtered = filtered.filter(file => {
+      filtered = filtered.filter((file) => {
         // データ検証: name プロパティが存在するかチェック
-        if (!file || typeof file.name !== 'string') {
-          console.warn('Invalid file data (missing name):', file);
+        if (!file || typeof file.name !== "string") {
+          console.warn("Invalid file data (missing name):", file);
           return false;
         }
-        
+
         const nameMatch = file.name.toLowerCase().includes(query);
-        const commentMatch = file.comment && typeof file.comment === 'string' 
-          ? file.comment.toLowerCase().includes(query) 
-          : false;
-        
+        const commentMatch =
+          file.comment && typeof file.comment === "string"
+            ? file.comment.toLowerCase().includes(query)
+            : false;
+
         return nameMatch || commentMatch;
       });
     }
@@ -597,40 +655,43 @@ export class FileManagerCore {
   private compareFiles(a: FileData, b: FileData): number {
     // データ検証
     if (!a || !b) {
-      console.warn('Invalid file data in comparison:', { a, b });
+      console.warn("Invalid file data in comparison:", { a, b });
       return 0;
     }
-    
-    const [field, direction] = this.state.sortBy.split('_') as [SortField, SortDirection];
-    const multiplier = direction === 'asc' ? 1 : -1;
+
+    const [field, direction] = this.state.sortBy.split("_") as [
+      SortField,
+      SortDirection,
+    ];
+    const multiplier = direction === "asc" ? 1 : -1;
 
     try {
       switch (field) {
-        case 'name': {
-          const nameA = a.name || '';
-          const nameB = b.name || '';
+        case "name": {
+          const nameA = a.name || "";
+          const nameB = b.name || "";
           return nameA.localeCompare(nameB) * multiplier;
         }
-        case 'size': {
-          const sizeA = typeof a.size === 'number' ? a.size : 0;
-          const sizeB = typeof b.size === 'number' ? b.size : 0;
+        case "size": {
+          const sizeA = typeof a.size === "number" ? a.size : 0;
+          const sizeB = typeof b.size === "number" ? b.size : 0;
           return (sizeA - sizeB) * multiplier;
         }
-        case 'date': {
+        case "date": {
           const dateA = new Date(a.upload_date || 0).getTime();
           const dateB = new Date(b.upload_date || 0).getTime();
           return (dateA - dateB) * multiplier;
         }
-        case 'type': {
-          const typeA = a.type || '';
-          const typeB = b.type || '';
+        case "type": {
+          const typeA = a.type || "";
+          const typeB = b.type || "";
           return typeA.localeCompare(typeB) * multiplier;
         }
         default:
           return 0;
       }
     } catch (error) {
-      console.error('Error in file comparison:', error, { a, b });
+      console.error("Error in file comparison:", error, { a, b });
       return 0;
     }
   }

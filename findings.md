@@ -1,5 +1,6 @@
 # 調査知見
 
+- 2026-12-20: frontendはnpmの`package-lock.json`で固定インストールを維持しつつ、TypeScript 7.1.2とBun 1.5.0のネイティブlint／formatへ移行した。ESLintと旧TS6 aliasは不要になった。native lint／format・型検査・build・隔離test・npm auditが成功した。
 - `gh` がupstreamの `shimosyan/phpUploader` を選ぶことがある。PR操作は `-R roflsunriz/Enhandiy` または `GH_REPO` を明示する。
 - Composer競合はmanifestへ両方の新versionを反映して `composer update <packages>` でlockを再生成する。`content-hash` を手編集しない。
 - `actions/labeler` v7は `changed-files` → `any-glob-to-any-file` 形式が必要。`pull_request_target` はbase側設定を読むため、Action更新より先にmainへ設定移行を入れる。

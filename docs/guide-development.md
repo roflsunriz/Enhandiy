@@ -27,13 +27,13 @@ composer audit
 
 cd frontend
 npm ci
-npm run lint
-npm run type-check
-npm run build
+bun run lint
+bun run type-check
+bun run build
 npm audit
 ```
 
-型検査はTS7、lintは公式TS6互換APIを併用します。peer条件を無視するオプションは不要です。依存更新・回帰テスト・復旧の詳細は [更新手順](../how-to-update.md)、実施結果と環境制約は [検証記録](../verification.md) を参照してください。
+型検査はTypeScript 7.1、lintとformatはBun 1.5のネイティブ機能を使います。依存更新・回帰テスト・復旧の詳細は [更新手順](../how-to-update.md)、実施結果と環境制約は [検証記録](../verification.md) を参照してください。
 
 `composer test` にはポスト量子暗号の往復、改ざん検出、旧形式読取、DB自動移行の回帰テストが含まれます。稼働DBの移行状態は `composer check-pq` で確認できます。
 

@@ -8,10 +8,12 @@
     "build": "vite build",
     "preview": "vite preview",
     "type-check": "tsc --noEmit",
-    "lint": "eslint src --max-warnings 0",
+    "lint": "bun lint --no-script src --max-warnings 0",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
     "docs:images": "node scripts/update-gallery-images.mjs",
     "test:e2e": "playwright test",
-    "test:isolated": "npm run test:process-readiness && npm run test:comment-api && npm run test:edit-dialog",
+    "test:isolated": "bun run test:process-readiness && bun run test:comment-api && bun run test:edit-dialog",
     "test:process-readiness": "node --test tests-isolated/process-readiness.test.mjs",
     "test:comment-api": "node tests-isolated/comment-api.mjs",
     "test:edit-dialog": "node tests-isolated/edit-dialog.mjs",
@@ -19,16 +21,10 @@
     "test:e2e:headed": "cross-env PW_HEADED=1 PW_SLOWMO=100 PW_TRACE=on PW_VIDEO=on PW_SCREENSHOT=on playwright test"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.4",
-    "@typescript-eslint/eslint-plugin": "^8.74.0",
-    "@typescript-eslint/parser": "^8.74.0",
-    "@typescript/native": "npm:typescript@^7.0.2",
     "cross-env": "^10.1.0",
-    "eslint": "^10.12.0",
-    "globals": "^17.13.0",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript": "^7.1.0",
     "vite": "^8.3.2"
   },
   "dependencies": {

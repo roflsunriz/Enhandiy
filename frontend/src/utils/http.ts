@@ -3,10 +3,10 @@
  * jQueryのAjaxに替わるfetch API実装
  */
 
-import { ApiResponse } from '../types/global';
+import { ApiResponse } from "../types/global";
 
 // HTTPメソッドの型
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
+export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
 
 // リクエストオプション
 export interface RequestOptions {
@@ -19,55 +19,66 @@ export interface RequestOptions {
 
 // デフォルトヘッダー
 const defaultHeaders: Record<string, string> = {
-  'Accept': 'application/json',
-  'X-Requested-With': 'XMLHttpRequest'
+  Accept: "application/json",
+  "X-Requested-With": "XMLHttpRequest",
 };
 
 // CSRFトークンを取得（複数の方法を試行）
 export function getCsrfToken(): string {
   // 方法1: windowオブジェクトから取得
-  const windowConfig = (window as unknown as { config?: { csrf_token?: string } }).config;
+  const windowConfig = (
+    window as unknown as { config?: { csrf_token?: string } }
+  ).config;
   const windowToken = windowConfig?.csrf_token;
   if (windowToken) {
     return windowToken;
   }
-  
+
   // 方法2: HTML要素から取得
-  const csrfElement = document.getElementById('csrfToken') as HTMLInputElement;
+  const csrfElement = document.getElementById("csrfToken") as HTMLInputElement;
   if (csrfElement && csrfElement.value) {
     return csrfElement.value;
   }
-  
+
   // 方法3: メタタグから取得（フォールバック）
-  const metaElement = document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement;
+  const metaElement = document.querySelector(
+    'meta[name="csrf-token"]',
+  ) as HTMLMetaElement;
   if (metaElement && metaElement.content) {
     return metaElement.content;
   }
-  
-  return '';
+
+  return "";
 }
 
 // タイムアウト付きfetch。時間切れ後もサーバー処理だけ継続する不整合を防ぐため通信も中止する。
-async function fetchWithTimeout(url: string, options: RequestInit, timeout: number): Promise<Response> {
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeout: number,
+): Promise<Response> {
   const controller = new AbortController();
   const externalSignal = options.signal;
-  const abortFromExternalSignal = (): void => controller.abort(externalSignal?.reason);
+  const abortFromExternalSignal = (): void =>
+    controller.abort(externalSignal?.reason);
 
   if (externalSignal?.aborted) {
     abortFromExternalSignal();
   } else {
-    externalSignal?.addEventListener('abort', abortFromExternalSignal, { once: true });
+    externalSignal?.addEventListener("abort", abortFromExternalSignal, {
+      once: true,
+    });
   }
 
   const timer = window.setTimeout(() => {
-    controller.abort(new DOMException('Request timeout', 'TimeoutError'));
+    controller.abort(new DOMException("Request timeout", "TimeoutError"));
   }, timeout);
 
   try {
     return await fetch(url, { ...options, signal: controller.signal });
   } finally {
     window.clearTimeout(timer);
-    externalSignal?.removeEventListener('abort', abortFromExternalSignal);
+    externalSignal?.removeEventListener("abort", abortFromExternalSignal);
   }
 }
 
@@ -82,92 +93,114 @@ interface RawApiResponse<T> {
   error?: string | { code?: string; message?: string };
 }
 
-function normalizeJsonResponse<T>(data: unknown, httpStatus: number): ApiResponse<T> {
-  if (typeof data !== 'object' || data === null) {
+function normalizeJsonResponse<T>(
+  data: unknown,
+  httpStatus: number,
+): ApiResponse<T> {
+  if (typeof data !== "object" || data === null) {
     return { success: httpStatus >= 200 && httpStatus < 300, data: data as T };
   }
 
   const raw = data as RawApiResponse<T>;
-  const isEnvelope = 'status' in raw
-    || 'success' in raw
-    || 'error' in raw
-    || 'error_code' in raw
-    || 'message' in raw;
+  const isEnvelope =
+    "status" in raw ||
+    "success" in raw ||
+    "error" in raw ||
+    "error_code" in raw ||
+    "message" in raw;
   if (!isEnvelope) {
     if (httpStatus >= 200 && httpStatus < 300) {
       // 標準レスポンス導入前のAPIとの互換性を維持する。
       return raw as ApiResponse<T>;
     }
-    return { success: false, error: `HTTP_${httpStatus}`, message: `HTTP ${httpStatus}` };
+    return {
+      success: false,
+      error: `HTTP_${httpStatus}`,
+      message: `HTTP ${httpStatus}`,
+    };
   }
 
-  const succeeded = raw.status === 'success' || raw.success === true;
+  const succeeded = raw.status === "success" || raw.success === true;
   if (succeeded) {
     return { success: true, data: raw.data as T, message: raw.message };
   }
 
-  const nestedError = typeof raw.error === 'object' && raw.error !== null ? raw.error : undefined;
-  const errorCode = raw.error_code
-    || nestedError?.code
-    || (typeof raw.error === 'string' ? raw.error : undefined)
-    || `HTTP_${httpStatus}`;
-  const message = raw.message || nestedError?.message || (typeof raw.error === 'string' ? raw.error : undefined);
-  const composedMessage = [message, raw.hint, raw.error_id ? `(ID: ${raw.error_id})` : undefined]
+  const nestedError =
+    typeof raw.error === "object" && raw.error !== null ? raw.error : undefined;
+  const errorCode =
+    raw.error_code ||
+    nestedError?.code ||
+    (typeof raw.error === "string" ? raw.error : undefined) ||
+    `HTTP_${httpStatus}`;
+  const message =
+    raw.message ||
+    nestedError?.message ||
+    (typeof raw.error === "string" ? raw.error : undefined);
+  const composedMessage = [
+    message,
+    raw.hint,
+    raw.error_id ? `(ID: ${raw.error_id})` : undefined,
+  ]
     .filter(Boolean)
-    .join(' ');
+    .join(" ");
 
   return {
     success: false,
     error: errorCode,
-    message: composedMessage || `HTTP ${httpStatus}`
+    message: composedMessage || `HTTP ${httpStatus}`,
   };
 }
 
 // リクエストボディの型定義（現在未使用だが将来の拡張のため保持）
-export type RequestBody = string | FormData | URLSearchParams | Blob | ArrayBuffer | null;
+export type RequestBody =
+  string | FormData | URLSearchParams | Blob | ArrayBuffer | null;
 
 // 基本的なHTTPリクエスト関数
 export async function request<T = unknown>(
-  url: string, 
-  options: RequestOptions = {}
+  url: string,
+  options: RequestOptions = {},
 ): Promise<ApiResponse<T>> {
   const {
-    method = 'GET',
+    method = "GET",
     headers = {},
     body,
     timeout = body instanceof FormData ? 300000 : 30000,
-    signal
+    signal,
   } = options;
 
   const requestHeaders: Record<string, string> = {
     ...defaultHeaders,
-    ...headers
+    ...headers,
   };
 
   // FormDataでない場合のみContent-Typeを設定
-  if (body && typeof body === 'string') {
-    requestHeaders['Content-Type'] = 'application/json';
+  if (body && typeof body === "string") {
+    requestHeaders["Content-Type"] = "application/json";
   }
 
   // CSRFトークンを常時追加（UIリクエスト識別のためGETでも付与）
   const csrfToken = getCsrfToken();
   if (csrfToken) {
-    requestHeaders['X-CSRF-Token'] = csrfToken;
+    requestHeaders["X-CSRF-Token"] = csrfToken;
   }
 
   try {
-    const response = await fetchWithTimeout(url, {
-      method,
-      headers: requestHeaders,
-      body,
-      signal,
-    }, timeout);
+    const response = await fetchWithTimeout(
+      url,
+      {
+        method,
+        headers: requestHeaders,
+        body,
+        signal,
+      },
+      timeout,
+    );
 
     // レスポンスの Content-Type を確認
-    const contentType = response.headers.get('Content-Type') || '';
-    
+    const contentType = response.headers.get("Content-Type") || "";
+
     // JSONレスポンスの場合
-    if (contentType.includes('application/json')) {
+    if (contentType.includes("application/json")) {
       const data: unknown = await response.json();
       return normalizeJsonResponse<T>(data, response.status);
     }
@@ -178,80 +211,95 @@ export async function request<T = unknown>(
       return {
         success: false,
         error: `HTTP_${response.status}`,
-        message: text || `HTTP ${response.status}: ${response.statusText}`
+        message: text || `HTTP ${response.status}: ${response.statusText}`,
       };
     }
     return {
       success: true,
-      data: text as T
+      data: text as T,
     };
-
   } catch (error) {
-    console.error('Request failed:', error);
-    const isTimeout = error instanceof DOMException && error.name === 'TimeoutError';
-    const isAborted = error instanceof DOMException && error.name === 'AbortError';
+    console.error("Request failed:", error);
+    const isTimeout =
+      error instanceof DOMException && error.name === "TimeoutError";
+    const isAborted =
+      error instanceof DOMException && error.name === "AbortError";
     return {
       success: false,
-      error: isTimeout ? 'REQUEST_TIMEOUT' : (isAborted ? 'REQUEST_ABORTED' : 'NETWORK_ERROR'),
+      error: isTimeout
+        ? "REQUEST_TIMEOUT"
+        : isAborted
+          ? "REQUEST_ABORTED"
+          : "NETWORK_ERROR",
       message: isTimeout
-        ? '通信がタイムアウトしました。サーバーの状態を確認してから再試行してください。'
-        : (isAborted ? '通信が中止されました。' : (error instanceof Error ? error.message : 'ネットワークエラーが発生しました。'))
+        ? "通信がタイムアウトしました。サーバーの状態を確認してから再試行してください。"
+        : isAborted
+          ? "通信が中止されました。"
+          : error instanceof Error
+            ? error.message
+            : "ネットワークエラーが発生しました。",
     };
   }
 }
 
 // GET リクエスト
-export function get<T = unknown>(url: string, headers?: Record<string, string>): Promise<ApiResponse<T>> {
-  return request<T>(url, { method: 'GET', headers });
+export function get<T = unknown>(
+  url: string,
+  headers?: Record<string, string>,
+): Promise<ApiResponse<T>> {
+  return request<T>(url, { method: "GET", headers });
 }
 
 // POST リクエスト
 export function post<T = unknown>(
-  url: string, 
-  data?: Record<string, unknown> | FormData | string, 
-  headers?: Record<string, string>
+  url: string,
+  data?: Record<string, unknown> | FormData | string,
+  headers?: Record<string, string>,
 ): Promise<ApiResponse<T>> {
   const body = data instanceof FormData ? data : JSON.stringify(data);
-  return request<T>(url, { method: 'POST', body, headers });
+  return request<T>(url, { method: "POST", body, headers });
 }
 
 // PUT リクエスト
 export function put<T = unknown>(
-  url: string, 
-  data?: Record<string, unknown> | FormData | string, 
-  headers?: Record<string, string>
+  url: string,
+  data?: Record<string, unknown> | FormData | string,
+  headers?: Record<string, string>,
 ): Promise<ApiResponse<T>> {
   const body = data instanceof FormData ? data : JSON.stringify(data);
-  return request<T>(url, { method: 'PUT', body, headers });
+  return request<T>(url, { method: "PUT", body, headers });
 }
 
 // DELETE リクエスト
-export function del<T = unknown>(url: string, headers?: Record<string, string>): Promise<ApiResponse<T>> {
-  return request<T>(url, { method: 'DELETE', headers });
+export function del<T = unknown>(
+  url: string,
+  headers?: Record<string, string>,
+): Promise<ApiResponse<T>> {
+  return request<T>(url, { method: "DELETE", headers });
 }
 
 // ファイルアップロード専用関数
 export async function uploadFile(
   url: string,
   file: File,
-  onProgress?: (_progress: number) => void
+  onProgress?: (_progress: number) => void,
 ): Promise<ApiResponse> {
   return new Promise((resolve) => {
     const formData = new FormData();
-    formData.append('file', file);
-    
+    formData.append("file", file);
+
     const xhr = new XMLHttpRequest();
-    
+
     // アップロード進捗の監視
     if (onProgress) {
-      xhr.upload.addEventListener('progress', (event) => {
+      xhr.upload.addEventListener("progress", (event) => {
         if (event.lengthComputable) {
           const progress = (event.loaded / event.total) * 100;
           onProgress(progress);
         }
       });
     }
-    
+
     xhr.onload = () => {
       try {
         const response = JSON.parse(xhr.responseText);
@@ -259,25 +307,25 @@ export async function uploadFile(
       } catch {
         resolve({
           success: xhr.status >= 200 && xhr.status < 300,
-          data: xhr.responseText
+          data: xhr.responseText,
         });
       }
     };
-    
+
     xhr.onerror = () => {
       resolve({
         success: false,
-        error: 'Upload failed'
+        error: "Upload failed",
       });
     };
-    
+
     // CSRFトークンを設定
     const csrfToken = getCsrfToken();
     if (csrfToken) {
-      xhr.setRequestHeader('X-CSRF-Token', csrfToken);
+      xhr.setRequestHeader("X-CSRF-Token", csrfToken);
     }
-    
-    xhr.open('POST', url);
+
+    xhr.open("POST", url);
     xhr.send(formData);
   });
 }

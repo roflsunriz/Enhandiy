@@ -3,7 +3,7 @@
  * ファイルアップロード、Tus.io、ドラッグ&ドロップ関連の型
  */
 
-import { ApiResponse } from './global';
+import { ApiResponse } from "./global";
 
 // Tus.io アップロード関連の型
 export interface TusUploadOptions {
@@ -55,7 +55,16 @@ export interface UploadedFile extends File {
 
 // アップロードAPIレスポンス
 export interface UploadApiResponse extends ApiResponse {
-  status: 'ok' | 'success' | 'filesize_over' | 'extension_error' | 'comment_error' | 'dlkey_required' | 'delkey_required' | 'sqlwrite_error' | 'network_error';
+  status:
+    | "ok"
+    | "success"
+    | "filesize_over"
+    | "extension_error"
+    | "comment_error"
+    | "dlkey_required"
+    | "delkey_required"
+    | "sqlwrite_error"
+    | "network_error";
   ext?: string;
   message?: string;
 }

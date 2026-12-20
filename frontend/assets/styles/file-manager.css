@@ -5,7 +5,9 @@
 
 /* ===== ベーススタイル ===== */
 .file-manager-v2 {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Helvetica Neue",
+    Arial, sans-serif;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -40,7 +42,9 @@
   border: 1px solid #ced4da;
   border-radius: 6px;
   font-size: 14px;
-  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+  transition:
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out;
 }
 
 .file-manager__search-input:focus {
@@ -133,24 +137,24 @@
 }
 
 .bulk-action-btn--download {
-  border-color: #2196F3;
-  color: #2196F3;
-  background: rgba(33, 150, 243, 0.10);
+  border-color: #2196f3;
+  color: #2196f3;
+  background: rgba(33, 150, 243, 0.1);
 }
 
 .bulk-action-btn--download:hover {
-  background: #2196F3;
+  background: #2196f3;
   color: #fff;
 }
 
 .bulk-action-btn--delete {
-  border-color: #F44336;
-  color: #F44336;
-  background: rgba(244, 67, 54, 0.10);
+  border-color: #f44336;
+  color: #f44336;
+  background: rgba(244, 67, 54, 0.1);
 }
 
 .bulk-action-btn--delete:hover {
-  background: #F44336;
+  background: #f44336;
   color: #fff;
 }
 
@@ -340,21 +344,21 @@
 }
 
 .file-action-btn--download:hover {
-  background: #2196F3;
+  background: #2196f3;
   color: #fff;
-  border-color: #2196F3;
+  border-color: #2196f3;
 }
 
 .file-action-btn--share:hover {
-  background: #03A9F4;
+  background: #03a9f4;
   color: #fff;
-  border-color: #03A9F4;
+  border-color: #03a9f4;
 }
 
 .file-action-btn--delete:hover {
-  background: #F44336;
+  background: #f44336;
   color: #fff;
-  border-color: #F44336;
+  border-color: #f44336;
 }
 
 /* ===== ページネーション ===== */
@@ -429,8 +433,12 @@
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 .loading__text {
@@ -457,18 +465,18 @@
 }
 
 .sortable::after {
-  content: ' ↕';
+  content: " ↕";
   color: #ced4da;
   font-size: 12px;
 }
 
 .sortable.sorted-asc::after {
-  content: ' ↑';
+  content: " ↑";
   color: #007bff;
 }
 
 .sortable.sorted-desc::after {
-  content: ' ↓';
+  content: " ↓";
   color: #007bff;
 }
 
@@ -487,43 +495,43 @@
     gap: 12px;
     align-items: stretch;
   }
-  
+
   .file-manager__controls {
     flex-direction: column;
     gap: 12px;
   }
-  
+
   .file-manager__search-input {
     width: 100%;
   }
-  
+
   .file-manager__grid {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 12px;
     padding: 16px;
   }
-  
+
   .file-list-table {
     font-size: 12px;
   }
-  
+
   .file-list-table th,
   .file-list-table td {
     padding: 8px 4px;
   }
-  
+
   .file-list__date {
     display: none;
   }
-  
+
   .file-list__size {
     width: 80px;
   }
-  
+
   .file-list__actions {
     width: 100px;
   }
-  
+
   .file-action-btn {
     font-size: 12px;
     padding: 3px 6px;
@@ -534,11 +542,11 @@
   .file-manager__grid {
     grid-template-columns: 1fr 1fr;
   }
-  
+
   .file-grid-item {
     padding: 12px;
   }
-  
+
   .file-icon {
     font-size: 36px;
   }
@@ -584,36 +592,36 @@
 
 /* ===== 追加のアクションボタンスタイル ===== */
 .file-action-btn--edit {
-  border-color: #4CAF50;
-  color: #4CAF50;
+  border-color: #4caf50;
+  color: #4caf50;
 }
 
 .file-action-btn--edit:hover {
-  background: #4CAF50;
+  background: #4caf50;
   color: #fff;
-  border-color: #4CAF50;
+  border-color: #4caf50;
 }
 
 .file-action-btn--move {
-  border-color: #9C27B0;
-  color: #9C27B0;
+  border-color: #9c27b0;
+  color: #9c27b0;
 }
 
 .file-action-btn--move:hover {
-  background: #9C27B0;
+  background: #9c27b0;
   color: #fff;
-  border-color: #9C27B0;
+  border-color: #9c27b0;
 }
 
 .file-action-btn--replace {
-  border-color: #FF9800;
-  color: #FF9800;
+  border-color: #ff9800;
+  color: #ff9800;
 }
 
 .file-action-btn--replace:hover {
-  background: #FF9800;
+  background: #ff9800;
   color: #fff;
-  border-color: #FF9800;
+  border-color: #ff9800;
 }
 
 /* ===== グリッドビューの追加情報 ===== */
@@ -750,7 +758,7 @@
   bottom: 20px;
   right: 20px;
   z-index: 1000;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   border-radius: 50px;
 }
 
@@ -965,116 +973,142 @@
 .file-manager-v2 .file-grid-item__actions .file-action-btn--download,
 .file-manager-v2 .file-list__actions .file-action-btn--download {
   border-style: solid;
-  border-color: #2196F3;
-  color: #2196F3;
-  background: rgba(33, 150, 243, 0.10);
-  background-image: repeating-linear-gradient(45deg, rgba(33, 150, 243, 0.15) 0 10px, transparent 10px 20px);
+  border-color: #2196f3;
+  color: #2196f3;
+  background: rgba(33, 150, 243, 0.1);
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(33, 150, 243, 0.15) 0 10px,
+    transparent 10px 20px
+  );
 }
 
 /* 共有: シアン系 + 点線枠 */
 .file-manager-v2 .file-grid-item__actions .file-action-btn--share,
 .file-manager-v2 .file-list__actions .file-action-btn--share {
   border-style: dotted;
-  border-color: #03A9F4;
-  color: #03A9F4;
-  background: rgba(3, 169, 244, 0.10);
+  border-color: #03a9f4;
+  color: #03a9f4;
+  background: rgba(3, 169, 244, 0.1);
 }
 
 /* 編集: オレンジ系 + 破線枠 */
 .file-manager-v2 .file-grid-item__actions .file-action-btn--edit,
 .file-manager-v2 .file-list__actions .file-action-btn--edit {
   border-style: dashed;
-  border-color: #4CAF50;
-  color: #4CAF50;
-  background: rgba(76, 175, 80, 0.10);
+  border-color: #4caf50;
+  color: #4caf50;
+  background: rgba(76, 175, 80, 0.1);
 }
 
 /* 移動: 紫系 + 二重枠（既存色を維持しつつ差異を強調） */
 .file-manager-v2 .file-grid-item__actions .file-action-btn--move,
 .file-manager-v2 .file-list__actions .file-action-btn--move {
   border-style: double;
-  border-color: #9C27B0;
-  color: #9C27B0;
-  background: rgba(156, 39, 176, 0.10);
+  border-color: #9c27b0;
+  color: #9c27b0;
+  background: rgba(156, 39, 176, 0.1);
 }
 
 /* 差し替え: 緑系 + 点線+背景パターンで差別化 */
 .file-manager-v2 .file-grid-item__actions .file-action-btn--replace,
 .file-manager-v2 .file-list__actions .file-action-btn--replace {
   border-style: dotted;
-  border-color: #FF9800;
-  color: #FF9800;
-  background: rgba(255, 152, 0, 0.10);
-  background-image: repeating-linear-gradient(-45deg, rgba(255, 152, 0, 0.15) 0 8px, transparent 8px 16px);
+  border-color: #ff9800;
+  color: #ff9800;
+  background: rgba(255, 152, 0, 0.1);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 152, 0, 0.15) 0 8px,
+    transparent 8px 16px
+  );
 }
 
 /* 削除: 赤系 + 太枠 + 内側シャドウで強調 */
 .file-manager-v2 .file-grid-item__actions .file-action-btn--delete,
 .file-manager-v2 .file-list__actions .file-action-btn--delete {
   border-width: 3px;
-  border-color: #F44336;
-  color: #F44336;
-  background: rgba(244, 67, 54, 0.10);
+  border-color: #f44336;
+  color: #f44336;
+  background: rgba(244, 67, 54, 0.1);
   box-shadow: inset 0 0 0 2px rgba(244, 67, 54, 0.15);
 }
 
 /* グリッド表示のみ: シンボルを付与して色以外の手掛かりを追加 */
-.file-manager-v2 .file-grid-item__actions .file-action-btn--download::before { content: '⬇'; margin-right: 4px; }
-.file-manager-v2 .file-grid-item__actions .file-action-btn--share::before    { content: '⤴'; margin-right: 4px; }
-.file-manager-v2 .file-grid-item__actions .file-action-btn--edit::before     { content: '✎'; margin-right: 4px; }
-.file-manager-v2 .file-grid-item__actions .file-action-btn--move::before     { content: '⇄'; margin-right: 4px; }
-.file-manager-v2 .file-grid-item__actions .file-action-btn--replace::before  { content: '⟳'; margin-right: 4px; }
-.file-manager-v2 .file-grid-item__actions .file-action-btn--delete::before   { content: '✖'; margin-right: 4px; }
+.file-manager-v2 .file-grid-item__actions .file-action-btn--download::before {
+  content: "⬇";
+  margin-right: 4px;
+}
+.file-manager-v2 .file-grid-item__actions .file-action-btn--share::before {
+  content: "⤴";
+  margin-right: 4px;
+}
+.file-manager-v2 .file-grid-item__actions .file-action-btn--edit::before {
+  content: "✎";
+  margin-right: 4px;
+}
+.file-manager-v2 .file-grid-item__actions .file-action-btn--move::before {
+  content: "⇄";
+  margin-right: 4px;
+}
+.file-manager-v2 .file-grid-item__actions .file-action-btn--replace::before {
+  content: "⟳";
+  margin-right: 4px;
+}
+.file-manager-v2 .file-grid-item__actions .file-action-btn--delete::before {
+  content: "✖";
+  margin-right: 4px;
+}
 
 /* ===== アクションボタンの色競合を解消（warning一色問題の修正） ===== */
 /* グリッドビュー: 移動/差し替えボタンを固有色で上書き（.btn-warning の黄色より優先） */
 .file-manager-v2 .file-grid-item__actions .file-action-btn--move {
-  border-color: #9C27B0;
+  border-color: #9c27b0;
   background: rgba(156, 39, 176, 0.1);
-  color: #9C27B0;
+  color: #9c27b0;
 }
 
 .file-manager-v2 .file-grid-item__actions .file-action-btn--move:hover {
-  background: #9C27B0;
+  background: #9c27b0;
   color: #fff;
-  border-color: #9C27B0;
+  border-color: #9c27b0;
 }
 
 .file-manager-v2 .file-grid-item__actions .file-action-btn--replace {
-  border-color: #FF9800;
+  border-color: #ff9800;
   background: rgba(255, 152, 0, 0.1);
-  color: #FF9800;
+  color: #ff9800;
 }
 
 .file-manager-v2 .file-grid-item__actions .file-action-btn--replace:hover {
-  background: #FF9800;
+  background: #ff9800;
   color: #fff;
-  border-color: #FF9800;
+  border-color: #ff9800;
 }
 
 /* リストビュー: 移動/差し替えボタンを固有色で上書き（.btn-warning の黄色より優先） */
 .file-manager-v2 .file-list__actions .file-action-btn--move {
-  border-color: #9C27B0;
+  border-color: #9c27b0;
   background: rgba(156, 39, 176, 0.1);
-  color: #9C27B0;
+  color: #9c27b0;
 }
 
 .file-manager-v2 .file-list__actions .file-action-btn--move:hover {
-  background: #9C27B0;
+  background: #9c27b0;
   color: #fff;
-  border-color: #9C27B0;
+  border-color: #9c27b0;
 }
 
 .file-manager-v2 .file-list__actions .file-action-btn--replace {
-  border-color: #FF9800;
+  border-color: #ff9800;
   background: rgba(255, 152, 0, 0.1);
-  color: #FF9800;
+  color: #ff9800;
 }
 
 .file-manager-v2 .file-list__actions .file-action-btn--replace:hover {
-  background: #FF9800;
+  background: #ff9800;
   color: #fff;
-  border-color: #FF9800;
+  border-color: #ff9800;
 }
 
 /* DataTablesスタイルの上書き */
@@ -1088,7 +1122,7 @@
 }
 
 .file-manager--loading::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 0;
   left: 0;
@@ -1101,7 +1135,7 @@
 }
 
 .file-manager--loading::after {
-  content: '更新中...';
+  content: "更新中...";
   position: absolute;
   top: 50%;
   left: 50%;
@@ -1118,7 +1152,8 @@
 }
 
 @keyframes pulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.8;
     transform: translate(-50%, -50%) scale(1);
   }
@@ -1145,7 +1180,7 @@
 
 /* ===== 確認モーダル・プロンプトモーダルの最前面表示 ===== */
 #confirmModal,
-#alertModal, 
+#alertModal,
 #promptModal,
 #passwordModal {
   z-index: 1070 !important;

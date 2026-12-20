@@ -1,5 +1,10 @@
 # 検証手順
 
+## 2026-12-20: TypeScript 7.1・Bun 1.5への移行
+
+- frontendでnpmの固定インストール後、Bun 1.5.0とTypeScript 7.1.2によるnative lint／format、型検査、build、4件のプロセス検査、50件のREST検査、実Chrome UI回帰、npm auditを実行して成功した。
+- PHP全体のComposer検査、Docker再ビルド、稼働環境の更新・公開は今回実施していない。
+
 ## 2026-12-04 v5.0.0 ポスト量子暗号への移行
 
 WindowsのPHP 8.5.13（64ビット、ZTS）、OpenSSL 3.5.9、Composer 2.11.3、Node.js 24.23.0で検証した。Node.jsは公式配布元のSHA-256と照合し、隔離UIテストのブラウザにはChromium系のMicrosoft Edgeを使用した。稼働中のユーザー設定・DB・保存ファイルは使用していない。

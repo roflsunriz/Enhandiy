@@ -3,13 +3,17 @@
  * jQuery依存を除去したモダン実装
  */
 
-import { ready, $, addClass, removeClass } from '../utils/dom';
-import { initializeErrorHandling } from '../utils/error-handling';
-import { showAlert } from '../utils/modal';
-import { UploadedFile, UploadOptions, UploadApiResponse } from '../types/upload';
-import { getCsrfToken } from '../utils/http';
-import { isPasswordTooWeak } from './password-strength';
-import { actionIcons } from '../utils/icons';
+import { ready, $, addClass, removeClass } from "../utils/dom";
+import { initializeErrorHandling } from "../utils/error-handling";
+import { showAlert } from "../utils/modal";
+import {
+  UploadedFile,
+  UploadOptions,
+  UploadApiResponse,
+} from "../types/upload";
+import { getCsrfToken } from "../utils/http";
+import { isPasswordTooWeak } from "./password-strength";
+import { actionIcons } from "../utils/icons";
 
 // グローバル変数
 let selectedFiles: UploadedFile[] = [];
@@ -18,64 +22,64 @@ let uploadClickInProgress = false;
 
 // DOM読み込み完了後の初期化
 ready(() => {
-  
-  
   // エラーハンドリングの初期化
   initializeErrorHandling();
-  
+
   initializeDragDrop();
 });
 
 function initializeDragDrop(): void {
-  const dragDropArea = $('#dragDropArea') as HTMLElement;
-  const selectFilesBtn = $('#selectFilesBtn') as HTMLButtonElement;
-  const selectFolderBtn = $('#selectFolderBtn') as HTMLButtonElement;
-  const multipleFileInput = $('#multipleFileInput') as HTMLInputElement;
-  const folderInput = $('#folderInput') as HTMLInputElement;
-  const clearFilesBtn = $('#clearFilesBtn') as HTMLButtonElement;
-  const workspaceDropArea = document.querySelector('.app-workspace') as HTMLElement | null;
+  const dragDropArea = $("#dragDropArea") as HTMLElement;
+  const selectFilesBtn = $("#selectFilesBtn") as HTMLButtonElement;
+  const selectFolderBtn = $("#selectFolderBtn") as HTMLButtonElement;
+  const multipleFileInput = $("#multipleFileInput") as HTMLInputElement;
+  const folderInput = $("#folderInput") as HTMLInputElement;
+  const clearFilesBtn = $("#clearFilesBtn") as HTMLButtonElement;
+  const workspaceDropArea = document.querySelector(
+    ".app-workspace",
+  ) as HTMLElement | null;
 
   if (!dragDropArea) {
-    console.warn('Drag drop area not found');
+    console.warn("Drag drop area not found");
     return;
   }
 
   // スタイル/クラスはテンプレートとfrontend/assetsのCSSで管理（JSでは何もしない）
 
   // ドラッグ&ドロップイベント
-  dragDropArea.addEventListener('dragover', handleDragOver);
-  dragDropArea.addEventListener('dragenter', handleDragEnter);
-  dragDropArea.addEventListener('dragleave', handleDragLeave);
-  dragDropArea.addEventListener('drop', handleDrop);
+  dragDropArea.addEventListener("dragover", handleDragOver);
+  dragDropArea.addEventListener("dragenter", handleDragEnter);
+  dragDropArea.addEventListener("dragleave", handleDragLeave);
+  dragDropArea.addEventListener("drop", handleDrop);
 
   if (workspaceDropArea) {
-    workspaceDropArea.addEventListener('dragover', handleDragOver);
-    workspaceDropArea.addEventListener('dragenter', handleDragEnter);
-    workspaceDropArea.addEventListener('dragleave', handleDragLeave);
-    workspaceDropArea.addEventListener('drop', handleDrop);
+    workspaceDropArea.addEventListener("dragover", handleDragOver);
+    workspaceDropArea.addEventListener("dragenter", handleDragEnter);
+    workspaceDropArea.addEventListener("dragleave", handleDragLeave);
+    workspaceDropArea.addEventListener("drop", handleDrop);
   }
 
   // ファイル選択ボタン（複数ファイル選択）
   if (selectFilesBtn) {
-    selectFilesBtn.addEventListener('click', () => {
+    selectFilesBtn.addEventListener("click", () => {
       if (isUploading) return;
       multipleFileInput?.click();
     });
   }
-  
+
   // ドラッグ&ドロップエリア全体のクリック（ファイル選択のフォールバック）
-  dragDropArea.addEventListener('click', (e: Event) => {
+  dragDropArea.addEventListener("click", (e: Event) => {
     if (isUploading) return;
     // ボタンクリック以外の場合のみ
     const target = e.target as HTMLElement;
-    if (target.tagName !== 'BUTTON') {
+    if (target.tagName !== "BUTTON") {
       multipleFileInput?.click();
     }
   });
 
   // フォルダ選択ボタン
   if (selectFolderBtn) {
-    selectFolderBtn.addEventListener('click', () => {
+    selectFolderBtn.addEventListener("click", () => {
       if (isUploading) return;
       folderInput?.click();
     });
@@ -83,7 +87,7 @@ function initializeDragDrop(): void {
 
   // ファイル入力変更イベント
   if (multipleFileInput) {
-    multipleFileInput.addEventListener('change', (e: Event) => {
+    multipleFileInput.addEventListener("change", (e: Event) => {
       const target = e.target as HTMLInputElement;
       if (target.files) {
         handleFiles(target.files);
@@ -92,7 +96,7 @@ function initializeDragDrop(): void {
   }
 
   if (folderInput) {
-    folderInput.addEventListener('change', (e: Event) => {
+    folderInput.addEventListener("change", (e: Event) => {
       const target = e.target as HTMLInputElement;
       if (target.files) {
         handleFiles(target.files);
@@ -102,16 +106,18 @@ function initializeDragDrop(): void {
 
   // クリアボタン
   if (clearFilesBtn) {
-    clearFilesBtn.addEventListener('click', () => {
+    clearFilesBtn.addEventListener("click", () => {
       if (isUploading) return;
       clearSelectedFiles();
     });
   }
 
   // 送信ボタンのクリックイベント（再開可能アップロード統合）
-  document.addEventListener('click', (e: Event) => {
+  document.addEventListener("click", (e: Event) => {
     const target = e.target as HTMLElement;
-    const uploadButton = target.closest('#uploadBtn') as HTMLButtonElement | null;
+    const uploadButton = target.closest(
+      "#uploadBtn",
+    ) as HTMLButtonElement | null;
     if (uploadButton) {
       e.preventDefault();
       e.stopPropagation();
@@ -122,8 +128,10 @@ function initializeDragDrop(): void {
 
       const runUpload = async (): Promise<void> => {
         // 再開可能アップロード機能が利用可能かチェック
-        const uploadWindow = window as unknown as { enhancedFileUpload?: () => Promise<void> };
-        if (typeof uploadWindow.enhancedFileUpload === 'function') {
+        const uploadWindow = window as unknown as {
+          enhancedFileUpload?: () => Promise<void>;
+        };
+        if (typeof uploadWindow.enhancedFileUpload === "function") {
           await uploadWindow.enhancedFileUpload();
           return;
         }
@@ -134,21 +142,23 @@ function initializeDragDrop(): void {
           return;
         }
 
-        const fileInput = $('#multipleFileInput') as HTMLInputElement;
+        const fileInput = $("#multipleFileInput") as HTMLInputElement;
         if (fileInput?.files && fileInput.files.length > 0) {
           await uploadSingleFile(fileInput.files[0]);
           return;
         }
 
-        await showAlert('ファイルが選択されていません。');
+        await showAlert("ファイルが選択されていません。");
       };
 
-      void runUpload().catch((error: unknown) => {
-        console.error('アップロード開始エラー:', error);
-      }).finally(() => {
-        uploadClickInProgress = false;
-        uploadButton.disabled = false;
-      });
+      void runUpload()
+        .catch((error: unknown) => {
+          console.error("アップロード開始エラー:", error);
+        })
+        .finally(() => {
+          uploadClickInProgress = false;
+          uploadButton.disabled = false;
+        });
 
       return false;
     }
@@ -158,39 +168,41 @@ function initializeDragDrop(): void {
 function handleDragOver(e: DragEvent): void {
   e.preventDefault();
   e.stopPropagation();
-  addClass(e.currentTarget as HTMLElement, 'drag-over');
+  addClass(e.currentTarget as HTMLElement, "drag-over");
 }
 
 function handleDragEnter(e: DragEvent): void {
   e.preventDefault();
   e.stopPropagation();
-  addClass(e.currentTarget as HTMLElement, 'drag-over');
+  addClass(e.currentTarget as HTMLElement, "drag-over");
 }
 
 function handleDragLeave(e: DragEvent): void {
   e.preventDefault();
   e.stopPropagation();
-  
+
   const element = e.currentTarget as HTMLElement;
   // 子要素から出る場合は無視
   if (!element.contains(e.relatedTarget as Node)) {
-    removeClass(element, 'drag-over');
+    removeClass(element, "drag-over");
   }
 }
 
 function handleDrop(e: DragEvent): void {
   e.preventDefault();
   e.stopPropagation();
-  removeClass(e.currentTarget as HTMLElement, 'drag-over');
-  
+  removeClass(e.currentTarget as HTMLElement, "drag-over");
+
   if (isUploading) return;
-  
+
   const files = e.dataTransfer?.files;
   if (files) {
     handleFiles(files);
     const dropTarget = e.currentTarget as HTMLElement;
-    if (dropTarget.classList.contains('app-workspace')) {
-      const uploadTrigger = document.querySelector<HTMLButtonElement>('.app-workspace .app-upload-trigger');
+    if (dropTarget.classList.contains("app-workspace")) {
+      const uploadTrigger = document.querySelector<HTMLButtonElement>(
+        ".app-workspace .app-upload-trigger",
+      );
       uploadTrigger?.click();
     }
   }
@@ -198,42 +210,44 @@ function handleDrop(e: DragEvent): void {
 
 function handleFiles(files: FileList): void {
   if (!files || files.length === 0) return;
-  
+
   // ファイルを配列に変換して追加
   for (let i = 0; i < files.length; i++) {
     const file = files[i] as UploadedFile;
-    
+
     // 重複チェック
     const isDuplicate = selectedFiles.some((existingFile) => {
-      return existingFile.name === file.name && 
-             existingFile.size === file.size && 
-             existingFile.lastModified === file.lastModified;
+      return (
+        existingFile.name === file.name &&
+        existingFile.size === file.size &&
+        existingFile.lastModified === file.lastModified
+      );
     });
-    
+
     if (!isDuplicate) {
       selectedFiles.push(file);
     }
   }
-  
+
   updateFilesList();
   showSelectedFilesContainer();
 }
 
 function escapeHtml(text: string): string {
-  const div = document.createElement('div');
+  const div = document.createElement("div");
   div.textContent = text;
   return div.innerHTML;
 }
 
 function updateFilesList(): void {
-  const filesList = $('#selectedFilesList');
+  const filesList = $("#selectedFilesList");
   if (!filesList) return;
-  
-  filesList.innerHTML = '';
-  
+
+  filesList.innerHTML = "";
+
   selectedFiles.forEach((file) => {
-    const fileItem = document.createElement('div');
-    fileItem.className = 'file-item';
+    const fileItem = document.createElement("div");
+    fileItem.className = "file-item";
     fileItem.dataset.filename = file.name;
 
     // シンプル表示：方式インジケーター + 制御（大きめ）
@@ -252,70 +266,101 @@ function updateFilesList(): void {
         </button>
       </div>
     `;
-    
+
     filesList.appendChild(fileItem);
   });
 
   // 旧: 個別削除ボタンは非表示のためイベントは不要
-  
+
   // アップロード制御ボタンイベント（再開可能アップロード用）
-  const pauseButtons = filesList.querySelectorAll('.upload-control-btn.pause');
+  const pauseButtons = filesList.querySelectorAll(".upload-control-btn.pause");
   pauseButtons.forEach((button) => {
-    button.addEventListener('click', (e: Event) => {
-      const fileItem = (e.currentTarget as HTMLElement).closest('.file-item') as HTMLElement;
+    button.addEventListener("click", (e: Event) => {
+      const fileItem = (e.currentTarget as HTMLElement).closest(
+        ".file-item",
+      ) as HTMLElement;
       const filename = fileItem.dataset.filename;
-      if (filename && typeof (window as unknown as { pauseUpload?: (filename: string) => void }).pauseUpload === 'function') {
-        (window as unknown as { pauseUpload: (filename: string) => void }).pauseUpload(filename);
+      if (
+        filename &&
+        typeof (
+          window as unknown as { pauseUpload?: (filename: string) => void }
+        ).pauseUpload === "function"
+      ) {
+        (
+          window as unknown as { pauseUpload: (filename: string) => void }
+        ).pauseUpload(filename);
       }
     });
   });
-  
-  const resumeButtons = filesList.querySelectorAll('.upload-control-btn.resume');
+
+  const resumeButtons = filesList.querySelectorAll(
+    ".upload-control-btn.resume",
+  );
   resumeButtons.forEach((button) => {
-    button.addEventListener('click', (e: Event) => {
-      const fileItem = (e.currentTarget as HTMLElement).closest('.file-item') as HTMLElement;
+    button.addEventListener("click", (e: Event) => {
+      const fileItem = (e.currentTarget as HTMLElement).closest(
+        ".file-item",
+      ) as HTMLElement;
       const filename = fileItem.dataset.filename;
-      if (filename && typeof (window as unknown as { resumeUpload?: (filename: string) => void }).resumeUpload === 'function') {
-        (window as unknown as { resumeUpload: (filename: string) => void }).resumeUpload(filename);
+      if (
+        filename &&
+        typeof (
+          window as unknown as { resumeUpload?: (filename: string) => void }
+        ).resumeUpload === "function"
+      ) {
+        (
+          window as unknown as { resumeUpload: (filename: string) => void }
+        ).resumeUpload(filename);
       }
     });
   });
-  
-  const cancelButtons = filesList.querySelectorAll('.upload-control-btn.cancel');
+
+  const cancelButtons = filesList.querySelectorAll(
+    ".upload-control-btn.cancel",
+  );
   cancelButtons.forEach((button) => {
-    button.addEventListener('click', (e: Event) => {
-      const fileItem = (e.currentTarget as HTMLElement).closest('.file-item') as HTMLElement;
+    button.addEventListener("click", (e: Event) => {
+      const fileItem = (e.currentTarget as HTMLElement).closest(
+        ".file-item",
+      ) as HTMLElement;
       const filename = fileItem.dataset.filename;
-      if (filename && typeof (window as unknown as { cancelUpload?: (filename: string) => void }).cancelUpload === 'function') {
-        (window as unknown as { cancelUpload: (filename: string) => void }).cancelUpload(filename);
+      if (
+        filename &&
+        typeof (
+          window as unknown as { cancelUpload?: (filename: string) => void }
+        ).cancelUpload === "function"
+      ) {
+        (
+          window as unknown as { cancelUpload: (filename: string) => void }
+        ).cancelUpload(filename);
       }
     });
   });
 }
 
 function showSelectedFilesContainer(): void {
-  const container = $('#selectedFilesContainer') as HTMLElement;
+  const container = $("#selectedFilesContainer") as HTMLElement;
   if (container) {
-    container.style.display = 'block';
+    container.style.display = "block";
     // スライドダウンアニメーション効果
-    container.style.opacity = '0';
-    container.style.transform = 'translateY(-10px)';
+    container.style.opacity = "0";
+    container.style.transform = "translateY(-10px)";
     setTimeout(() => {
-      container.style.transition = 'all 0.3s ease';
-      container.style.opacity = '1';
-      container.style.transform = 'translateY(0)';
+      container.style.transition = "all 0.3s ease";
+      container.style.opacity = "1";
+      container.style.transform = "translateY(0)";
     }, 10);
   }
 }
 
 function hideSelectedFilesContainer(): void {
-  const container = $('#selectedFilesContainer') as HTMLElement;
+  const container = $("#selectedFilesContainer") as HTMLElement;
   if (container) {
-    container.style.transition = 'all 0.3s ease';
-    container.style.opacity = '0';
-    container.style.transform = 'translateY(-10px)';
+    container.style.transition = "all 0.3s ease";
+    container.style.opacity = "0";
+    container.style.transform = "translateY(-10px)";
     setTimeout(() => {
-      container.style.display = 'none';
+      container.style.display = "none";
     }, 300);
   }
 }
@@ -324,40 +369,40 @@ function clearSelectedFiles(): void {
   selectedFiles = [];
   updateFilesList();
   hideSelectedFilesContainer();
-  
+
   // 隠しファイル入力をクリア
-  const multipleFileInput = $('#multipleFileInput') as HTMLInputElement;
-  const folderInput = $('#folderInput') as HTMLInputElement;
-  if (multipleFileInput) multipleFileInput.value = '';
-  if (folderInput) folderInput.value = '';
+  const multipleFileInput = $("#multipleFileInput") as HTMLInputElement;
+  const folderInput = $("#folderInput") as HTMLInputElement;
+  if (multipleFileInput) multipleFileInput.value = "";
+  if (folderInput) folderInput.value = "";
 }
 
 async function uploadMultipleFiles(): Promise<void> {
   if (selectedFiles.length === 0) {
-    await showAlert('ファイルが選択されていません。');
+    await showAlert("ファイルが選択されていません。");
     return;
   }
-  
+
   if (isUploading) {
-    await showAlert('アップロード中です。しばらくお待ちください。');
+    await showAlert("アップロード中です。しばらくお待ちください。");
     return;
   }
-  
+
   isUploading = true;
-  
+
   // エラーコンテナを非表示
-  const errorContainer = $('#errorContainer') as HTMLElement;
-  const uploadContainer = $('#uploadContainer') as HTMLElement;
-  
-  if (errorContainer) errorContainer.style.display = 'none';
-  if (uploadContainer) uploadContainer.style.display = 'block';
-  
+  const errorContainer = $("#errorContainer") as HTMLElement;
+  const uploadContainer = $("#uploadContainer") as HTMLElement;
+
+  if (errorContainer) errorContainer.style.display = "none";
+  if (uploadContainer) uploadContainer.style.display = "block";
+
   // 各ファイルのプログレスバーを表示
-  const progressBars = document.querySelectorAll('.file-item .upload-progress');
+  const progressBars = document.querySelectorAll(".file-item .upload-progress");
   progressBars.forEach((bar) => {
-    (bar as HTMLElement).style.display = 'block';
+    (bar as HTMLElement).style.display = "block";
   });
-  
+
   // 順次アップロード
   uploadFilesSequentially(0);
 }
@@ -366,238 +411,271 @@ async function uploadFilesSequentially(index: number): Promise<void> {
   if (index >= selectedFiles.length) {
     // 全ファイルのアップロード完了
     isUploading = false;
-    
+
     // アップロードリストをクリア
     selectedFiles.length = 0;
-    const uploadContainer = $('#uploadContainer') as HTMLElement;
-    const selectedFilesList = $('#selectedFilesList') as HTMLElement;
-    
-    if (uploadContainer) uploadContainer.style.display = 'none';
-    if (selectedFilesList) selectedFilesList.innerHTML = '';
-    
+    const uploadContainer = $("#uploadContainer") as HTMLElement;
+    const selectedFilesList = $("#selectedFilesList") as HTMLElement;
+
+    if (uploadContainer) uploadContainer.style.display = "none";
+    if (selectedFilesList) selectedFilesList.innerHTML = "";
+
     // ファイルカウンターをリセット
-    const fileCountSpan = document.querySelector('#selectedFilesContainer .file-count');
-    if (fileCountSpan) fileCountSpan.textContent = '0';
-    
+    const fileCountSpan = document.querySelector(
+      "#selectedFilesContainer .file-count",
+    );
+    if (fileCountSpan) fileCountSpan.textContent = "0";
+
     // 選択コンテナを非表示
     hideSelectedFilesContainer();
-    
+
     // FileManagerの動的更新
     if (window.fileManagerInstance) {
       await window.fileManagerInstance.refreshFromServer();
     }
-    
+
     // FolderManagerがある場合も更新
     if (window.folderManager) {
       await window.folderManager.refreshAll();
     }
-    
+
     // フォールバック: 動的更新が失敗した場合のリロード
     if (!window.fileManagerInstance && !window.folderManager) {
       window.location.reload();
     }
 
-    
     return;
   }
-  
+
   const file = selectedFiles[index];
-  const fileItems = document.querySelectorAll('.file-item');
+  const fileItems = document.querySelectorAll(".file-item");
   const fileItem = fileItems[index] as HTMLElement;
-  const progressBar = fileItem.querySelector('.upload-progress-bar') as HTMLElement;
-  
+  const progressBar = fileItem.querySelector(
+    ".upload-progress-bar",
+  ) as HTMLElement;
+
   try {
     const options = getUploadOptions();
     await uploadSingleFile(file, options, progressBar);
-    
+
     // 成功時の表示更新
-    if (progressBar) progressBar.style.width = '100%';
-    fileItem.style.backgroundColor = '#d4edda';
-    
+    if (progressBar) progressBar.style.width = "100%";
+    fileItem.style.backgroundColor = "#d4edda";
+
     // 次のファイルをアップロード
     setTimeout(() => {
       uploadFilesSequentially(index + 1);
     }, 500);
-    
   } catch (error) {
     // パスワードエラーの場合は適切なメッセージを表示
-    if (error instanceof Error && error.message.includes('キーが弱すぎます')) {
+    if (error instanceof Error && error.message.includes("キーが弱すぎます")) {
       await showAlert(error.message);
     } else {
       // その他のエラー処理
       const errorData = error as UploadApiResponse;
       handleUploadError(errorData, file.name);
     }
-    
+
     isUploading = false;
-    const uploadContainer = $('#uploadContainer') as HTMLElement;
-    if (uploadContainer) uploadContainer.style.display = 'none';
+    const uploadContainer = $("#uploadContainer") as HTMLElement;
+    if (uploadContainer) uploadContainer.style.display = "none";
   }
 }
 
-async function uploadSingleFile(file: File, options?: UploadOptions, progressBar?: HTMLElement): Promise<void> {
+async function uploadSingleFile(
+  file: File,
+  options?: UploadOptions,
+  progressBar?: HTMLElement,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const formData = new FormData();
-    formData.append('file', file);
-    
+    formData.append("file", file);
+
     let opts: UploadOptions;
     try {
       opts = options || getUploadOptions();
     } catch (error) {
-      if (error instanceof Error && error.message.includes('キーが弱すぎます')) {
+      if (
+        error instanceof Error &&
+        error.message.includes("キーが弱すぎます")
+      ) {
         reject(error);
         return;
       } else {
         throw error;
       }
     }
-    
-    formData.append('comment', opts.comment || '');
-    formData.append('dlkey', opts.dlkey || '');
-    formData.append('delkey', opts.delkey || '');
-    formData.append('replacekey', opts.replacekey || '');
-    
+
+    formData.append("comment", opts.comment || "");
+    formData.append("dlkey", opts.dlkey || "");
+    formData.append("delkey", opts.delkey || "");
+    formData.append("replacekey", opts.replacekey || "");
+
     // 共有制限設定を追加
     if (opts.maxDownloads && opts.maxDownloads > 0) {
-      formData.append('max_downloads', opts.maxDownloads.toString());
+      formData.append("max_downloads", opts.maxDownloads.toString());
     }
     if (opts.expiresDays && opts.expiresDays > 0) {
-      formData.append('expires_days', opts.expiresDays.toString());
+      formData.append("expires_days", opts.expiresDays.toString());
     }
     // フォルダIDを追加（指定がある場合）
     if (opts.folderId) {
-      formData.append('folder_id', String(opts.folderId));
+      formData.append("folder_id", String(opts.folderId));
     }
 
     // CSRFトークンをFormDataに追加
     const csrfToken = getCsrfToken();
     if (csrfToken) {
-      formData.append('csrf_token', csrfToken);
+      formData.append("csrf_token", csrfToken);
     }
-    
+
     // XMLHttpRequestを使用してプログレス監視
     const xhr = new XMLHttpRequest();
-    
+
     if (progressBar && xhr.upload) {
-      xhr.upload.addEventListener('progress', (e: ProgressEvent) => {
+      xhr.upload.addEventListener("progress", (e: ProgressEvent) => {
         if (e.lengthComputable) {
           const progress = Math.round((e.loaded / e.total) * 100);
-          progressBar.style.width = progress + '%';
+          progressBar.style.width = progress + "%";
         }
       });
     }
-    
-    xhr.addEventListener('load', () => {
+
+    xhr.addEventListener("load", () => {
       try {
         const response = JSON.parse(xhr.responseText) as UploadApiResponse;
-        
-        if (response.status === 'ok') {
+
+        if (response.status === "ok") {
           resolve();
         } else {
           reject(response);
         }
       } catch {
         reject({
-          status: 'network_error',
-          message: 'レスポンスの解析に失敗しました'
+          status: "network_error",
+          message: "レスポンスの解析に失敗しました",
         } as UploadApiResponse);
       }
     });
-    
-    xhr.addEventListener('error', () => {
+
+    xhr.addEventListener("error", () => {
       reject({
-        status: 'network_error',
-        message: 'ネットワークエラーが発生しました'
+        status: "network_error",
+        message: "ネットワークエラーが発生しました",
       } as UploadApiResponse);
     });
-    
-    xhr.open('POST', '/api/index.php?path=/api/files');
+
+    xhr.open("POST", "/api/index.php?path=/api/files");
     // CSRFトークンをヘッダーにも設定（UIリクエスト判定用）
     if (csrfToken) {
-      xhr.setRequestHeader('X-CSRF-Token', csrfToken);
+      xhr.setRequestHeader("X-CSRF-Token", csrfToken);
     }
     xhr.send(formData);
   });
 }
 
 function getUploadOptions(): UploadOptions {
-  const commentInput = document.getElementById('commentInput') as HTMLInputElement;
-  const dlkeyInput = document.getElementById('dlkeyInput') as HTMLInputElement;
-  const delkeyInput = document.getElementById('delkeyInput') as HTMLInputElement;
-  const replaceKeyInput = document.getElementById('replaceKeyInput') as HTMLInputElement;
-  const maxDownloadsInput = document.getElementById('maxDownloadsUploadInput') as HTMLInputElement;
-  const expiresDaysInput = document.getElementById('expiresDaysUploadInput') as HTMLInputElement;
-  const folderSelect = document.getElementById('folder-select') as HTMLSelectElement;
-  
+  const commentInput = document.getElementById(
+    "commentInput",
+  ) as HTMLInputElement;
+  const dlkeyInput = document.getElementById("dlkeyInput") as HTMLInputElement;
+  const delkeyInput = document.getElementById(
+    "delkeyInput",
+  ) as HTMLInputElement;
+  const replaceKeyInput = document.getElementById(
+    "replaceKeyInput",
+  ) as HTMLInputElement;
+  const maxDownloadsInput = document.getElementById(
+    "maxDownloadsUploadInput",
+  ) as HTMLInputElement;
+  const expiresDaysInput = document.getElementById(
+    "expiresDaysUploadInput",
+  ) as HTMLInputElement;
+  const folderSelect = document.getElementById(
+    "folder-select",
+  ) as HTMLSelectElement;
+
   // パスワード値を取得
-  const dlkey = dlkeyInput?.value || '';
-  const delkey = delkeyInput?.value || '';
-  const replacekey = replaceKeyInput?.value || '';
-  
+  const dlkey = dlkeyInput?.value || "";
+  const delkey = delkeyInput?.value || "";
+  const replacekey = replaceKeyInput?.value || "";
+
   // パスワード強度チェック
   if (dlkey && isPasswordTooWeak(dlkey)) {
-    throw new Error('DLキーが弱すぎます。より複雑なキーを設定してください。');
+    throw new Error("DLキーが弱すぎます。より複雑なキーを設定してください。");
   }
-  
+
   if (delkey && isPasswordTooWeak(delkey)) {
-    throw new Error('削除キーが弱すぎます。より複雑なキーを設定してください。');
+    throw new Error("削除キーが弱すぎます。より複雑なキーを設定してください。");
   }
-  
+
   if (replacekey && isPasswordTooWeak(replacekey)) {
-    throw new Error('差し替えキーが弱すぎます。より複雑なキーを設定してください。');
+    throw new Error(
+      "差し替えキーが弱すぎます。より複雑なキーを設定してください。",
+    );
   }
-  
+
   return {
-    comment: commentInput?.value || '',
+    comment: commentInput?.value || "",
     dlkey: dlkey,
     delkey: delkey,
     replacekey: replacekey,
-    maxDownloads: maxDownloadsInput ? parseInt(maxDownloadsInput.value) || undefined : undefined,
-    expiresDays: expiresDaysInput ? parseInt(expiresDaysInput.value) || undefined : undefined,
-    folderId: folderSelect?.value || undefined
+    maxDownloads: maxDownloadsInput
+      ? parseInt(maxDownloadsInput.value) || undefined
+      : undefined,
+    expiresDays: expiresDaysInput
+      ? parseInt(expiresDaysInput.value) || undefined
+      : undefined,
+    folderId: folderSelect?.value || undefined,
   };
 }
 
 function handleUploadError(data: UploadApiResponse, filename: string): void {
   let errorMessage: string;
-  
-  const status = (data as unknown as { error_code?: string; status: string }).error_code
-    ? (data as unknown as { error_code?: string }).error_code as string
+
+  const status = (data as unknown as { error_code?: string; status: string })
+    .error_code
+    ? ((data as unknown as { error_code?: string }).error_code as string)
     : (data as UploadApiResponse).status;
   switch (status) {
-    case 'filesize_over':
-      errorMessage = 'ファイル容量が大きすぎます: ' + filename;
+    case "filesize_over":
+      errorMessage = "ファイル容量が大きすぎます: " + filename;
       break;
-    case 'extension_error':
-      errorMessage = '許可されていない拡張子です: ' + filename + ' (拡張子: ' + data.ext + ')';
+    case "extension_error":
+      errorMessage =
+        "許可されていない拡張子です: " +
+        filename +
+        " (拡張子: " +
+        data.ext +
+        ")";
       break;
-    case 'comment_error':
-      errorMessage = 'コメントの文字数が規定数を超えています。';
+    case "comment_error":
+      errorMessage = "コメントの文字数が規定数を超えています。";
       break;
-    case 'dlkey_required':
-      errorMessage = 'DLキーは必須入力です。';
+    case "dlkey_required":
+      errorMessage = "DLキーは必須入力です。";
       break;
-    case 'delkey_required':
-      errorMessage = 'DELキーは必須入力です。';
+    case "delkey_required":
+      errorMessage = "DELキーは必須入力です。";
       break;
-    case 'sqlwrite_error':
-      errorMessage = 'データベースの書き込みに失敗しました: ' + filename;
+    case "sqlwrite_error":
+      errorMessage = "データベースの書き込みに失敗しました: " + filename;
       break;
-    case 'network_error':
-      errorMessage = data.message + ': ' + filename;
+    case "network_error":
+      errorMessage = data.message + ": " + filename;
       break;
     default:
-      errorMessage = 'アップロードに失敗しました: ' + filename;
+      errorMessage = "アップロードに失敗しました: " + filename;
       break;
   }
-  
-  const errorContainer = $('#errorContainer') as HTMLElement;
-  const errorBody = errorContainer?.querySelector('.panel-body');
+
+  const errorContainer = $("#errorContainer") as HTMLElement;
+  const errorBody = errorContainer?.querySelector(".panel-body");
   if (errorBody) {
     errorBody.textContent = errorMessage;
   }
   if (errorContainer) {
-    errorContainer.style.display = 'block';
+    errorContainer.style.display = "block";
   }
 }
 
@@ -605,7 +683,9 @@ function handleUploadError(data: UploadApiResponse, filename: string): void {
 (window as unknown as Record<string, unknown>).selectedFiles = selectedFiles;
 (window as unknown as Record<string, unknown>).isUploading = isUploading;
 (window as unknown as Record<string, unknown>).handleFiles = handleFiles;
-(window as unknown as Record<string, unknown>).uploadMultipleFiles = uploadMultipleFiles;
-(window as unknown as Record<string, unknown>).clearSelectedFiles = clearSelectedFiles;
+(window as unknown as Record<string, unknown>).uploadMultipleFiles =
+  uploadMultipleFiles;
+(window as unknown as Record<string, unknown>).clearSelectedFiles =
+  clearSelectedFiles;
 
 export {};

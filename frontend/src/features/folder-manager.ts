@@ -3,13 +3,13 @@
  * 既存のフォルダナビゲーションに統合された管理機能
  */
 
-import { ready } from '../utils/dom';
-import { actionIcons } from '../utils/icons';
-import { FolderApi, FileApi } from '../api/client';
-import { FolderData } from '../types/global';
-import { initializeErrorHandling } from '../utils/error-handling';
+import { ready } from "../utils/dom";
+import { actionIcons } from "../utils/icons";
+import { FolderApi, FileApi } from "../api/client";
+import { FolderData } from "../types/global";
+import { initializeErrorHandling } from "../utils/error-handling";
 // import { post } from '../utils/http';
-import { showAlert, showConfirm, showPrompt } from '../utils/modal';
+import { showAlert, showConfirm, showPrompt } from "../utils/modal";
 
 // FolderApiを使用するため、個別インターフェースは不要
 // interface FolderApiResponse extends ApiResponse {
@@ -30,29 +30,29 @@ class SimpleFolderManager {
   private currentFolderId: string | null = null;
   private refreshPromise: Promise<void> | null = null;
   private refreshRequested = false;
-  
+
   constructor() {
     this.init();
   }
-  
+
   private init(): void {
     // URL パラメータから現在のフォルダIDを取得
     const urlParams = new URLSearchParams(window.location.search);
-    this.currentFolderId = urlParams.get('folder') || null;
-    
+    this.currentFolderId = urlParams.get("folder") || null;
+
     this.setupEventListeners();
     this.loadFolderOptions();
   }
-  
+
   private setupEventListeners(): void {
     // フォルダ作成ボタン（遅延バインディング対応）
     this.bindCreateFolderButton();
-    
+
     // フォルダ管理メニュー（イベントデリゲーション）
-    document.addEventListener('click', (e: Event) => {
+    document.addEventListener("click", (e: Event) => {
       const target = e.target as HTMLElement;
 
-      const renameAction = target.closest<HTMLElement>('.rename-folder');
+      const renameAction = target.closest<HTMLElement>(".rename-folder");
       if (renameAction) {
         e.preventDefault();
         const folderId = renameAction.dataset.folderId;
@@ -62,7 +62,7 @@ class SimpleFolderManager {
         return;
       }
 
-      const moveAction = target.closest<HTMLElement>('.move-folder');
+      const moveAction = target.closest<HTMLElement>(".move-folder");
       if (moveAction) {
         e.preventDefault();
         const folderId = moveAction.dataset.folderId;
@@ -72,7 +72,7 @@ class SimpleFolderManager {
         return;
       }
 
-      const deleteAction = target.closest<HTMLElement>('.delete-folder');
+      const deleteAction = target.closest<HTMLElement>(".delete-folder");
       if (deleteAction) {
         e.preventDefault();
         const folderId = deleteAction.dataset.folderId;
@@ -82,22 +82,31 @@ class SimpleFolderManager {
         return;
       }
 
-      const folderLink = target.closest<HTMLAnchorElement>('a[data-folder-link], a.breadcrumb-link');
+      const folderLink = target.closest<HTMLAnchorElement>(
+        "a[data-folder-link], a.breadcrumb-link",
+      );
       if (folderLink && !e.defaultPrevented && this.isPlainNavigationClick(e)) {
         e.preventDefault();
         void this.navigateTo(folderLink.href);
       }
     });
 
-    window.addEventListener('popstate', () => {
-      this.currentFolderId = new URLSearchParams(window.location.search).get('folder') || null;
+    window.addEventListener("popstate", () => {
+      this.currentFolderId =
+        new URLSearchParams(window.location.search).get("folder") || null;
       void this.refreshAll();
     });
   }
 
   private isPlainNavigationClick(event: Event): boolean {
     if (!(event instanceof MouseEvent)) return true;
-    return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+    return (
+      event.button === 0 &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      !event.altKey
+    );
   }
 
   private async navigateTo(href: string): Promise<void> {
@@ -105,51 +114,55 @@ class SimpleFolderManager {
     if (targetUrl.origin !== window.location.origin) return;
 
     const nextPath = targetUrl.pathname + targetUrl.search + targetUrl.hash;
-    const currentPath = window.location.pathname + window.location.search + window.location.hash;
+    const currentPath =
+      window.location.pathname + window.location.search + window.location.hash;
     if (nextPath !== currentPath) {
-      window.history.pushState({}, '', nextPath);
+      window.history.pushState({}, "", nextPath);
     }
 
-    this.currentFolderId = targetUrl.searchParams.get('folder') || null;
+    this.currentFolderId = targetUrl.searchParams.get("folder") || null;
     await this.refreshAll();
   }
 
   private bindCreateFolderButton(): void {
-    const createBtn = document.getElementById('create-folder-btn');
+    const createBtn = document.getElementById("create-folder-btn");
     if (createBtn) {
-      createBtn.addEventListener('click', () => this.showCreateFolderDialog());
+      createBtn.addEventListener("click", () => this.showCreateFolderDialog());
     } else {
       // 500ms後に再試行（DOMが完全に読み込まれていない場合に対応）
       setTimeout(() => this.bindCreateFolderButton(), 500);
     }
   }
-  
+
   // フォルダ選択プルダウンの選択肢を読み込み
   private async loadFolderOptions(): Promise<void> {
     try {
       const response = await FolderApi.getFolders();
-      
+
       // APIレスポンスの詳細チェック
       if (!response) {
-        console.error('フォルダAPI応答が null または undefined です');
+        console.error("フォルダAPI応答が null または undefined です");
         return;
       }
-      
+
       if (!response.success) {
-        console.error('フォルダAPI応答でエラー:', response.error || 'Unknown error');
+        console.error(
+          "フォルダAPI応答でエラー:",
+          response.error || "Unknown error",
+        );
         return;
       }
-      
+
       const folders = response.data?.folders || [];
-      
+
       if (!Array.isArray(folders)) {
-        console.error('フォルダデータが配列ではありません:', typeof folders);
+        console.error("フォルダデータが配列ではありません:", typeof folders);
         return;
       }
-      
+
       this.updateFolderSelect(folders);
     } catch (error) {
-      console.error('フォルダ読み込みエラー:', error);
+      console.error("フォルダ読み込みエラー:", error);
     }
   }
 
@@ -176,29 +189,23 @@ class SimpleFolderManager {
 
   private async refreshOnce(): Promise<void> {
     try {
-      this.currentFolderId = new URLSearchParams(window.location.search).get('folder') || null;
-      
-      
+      this.currentFolderId =
+        new URLSearchParams(window.location.search).get("folder") || null;
+
       // フォルダ選択プルダウンを更新
       await this.loadFolderOptions();
-      
-      
+
       // FileManagerがある場合は更新
       if (window.fileManagerInstance) {
-        
         await window.fileManagerInstance.refreshFromServer();
-        
       } else {
-        console.warn('FolderManager.refreshAll: FileManagerが見つかりません');
+        console.warn("FolderManager.refreshAll: FileManagerが見つかりません");
       }
-      
+
       // フォルダナビゲーション部分も更新
       await this.refreshFolderNavigation();
-      
-      
-      
     } catch (error) {
-      console.error('フォルダとファイル表示の更新に失敗:', error);
+      console.error("フォルダとファイル表示の更新に失敗:", error);
     }
   }
 
@@ -209,32 +216,41 @@ class SimpleFolderManager {
     // 新しいRESTエンドポイントから複合データを取得して更新
     try {
       const folderId = this.currentFolderId;
-      const res = await FileApi.getFiles(folderId || undefined, { includeFolders: true, includeBreadcrumb: true });
+      const res = await FileApi.getFiles(folderId || undefined, {
+        includeFolders: true,
+        includeBreadcrumb: true,
+      });
       if (res.success && res.data) {
-        const data = res.data as unknown as { folders?: FolderData[]; breadcrumb?: Array<{ id: number; name: string }> };
+        const data = res.data as unknown as {
+          folders?: FolderData[];
+          breadcrumb?: Array<{ id: number; name: string }>;
+        };
         this.updateBreadcrumb(data.breadcrumb || []);
         // グローバルのフォルダデータも最新化しておく（フォルダ名解決用）
         if (Array.isArray(data.folders)) {
-          (window as unknown as { folderData?: FolderData[] }).folderData = data.folders;
+          (window as unknown as { folderData?: FolderData[] }).folderData =
+            data.folders;
         }
       } else {
-        console.error('フォルダデータの取得に失敗:', res.error || res.message);
+        console.error("フォルダデータの取得に失敗:", res.error || res.message);
       }
     } catch (error) {
-      console.error('フォルダナビゲーション更新エラー:', error);
+      console.error("フォルダナビゲーション更新エラー:", error);
     }
   }
 
   /**
    * パンくずリストの更新
    */
-  private updateBreadcrumb(breadcrumb: Array<{id: number, name: string}>): void {
-    const breadcrumbContainer = document.querySelector('.breadcrumb');
+  private updateBreadcrumb(
+    breadcrumb: Array<{ id: number; name: string }>,
+  ): void {
+    const breadcrumbContainer = document.querySelector(".breadcrumb");
     if (breadcrumbContainer) {
       // ルートに戻るリンクはクエリを空にしない（余分な `?folder=` を残さない）
       const rootHref = window.location.pathname + window.location.hash;
       let breadcrumbHtml = `<li><a href="${this.cleanUrlForRoot(rootHref)}" class="breadcrumb-link">${actionIcons.home(16)} ルート</a></li>`;
-      
+
       breadcrumb.forEach((folder, index) => {
         if (index + 1 === breadcrumb.length) {
           // 最後の要素（現在のフォルダ）は activeクラスを付ける
@@ -249,7 +265,7 @@ class SimpleFolderManager {
           `;
         }
       });
-      
+
       breadcrumbContainer.innerHTML = breadcrumbHtml;
     }
   }
@@ -263,8 +279,8 @@ class SimpleFolderManager {
     try {
       const url = new URL(window.location.href);
       // pathname + search + hash -> we want pathname + hash when returning root
-      return url.pathname + (url.hash || '');
-    } catch  {
+      return url.pathname + (url.hash || "");
+    } catch {
       // URL constructor が失敗した場合はシンプルに返却
       return base;
     }
@@ -274,226 +290,265 @@ class SimpleFolderManager {
    * HTMLエスケープ
    */
   private escapeHtml(text: string): string {
-    const div = document.createElement('div');
+    const div = document.createElement("div");
     div.textContent = text;
     return div.innerHTML;
   }
-  
+
   // フォルダ選択プルダウンを更新
   private updateFolderSelect(folders: FolderData[]): void {
-    const folderSelect = document.getElementById('folder-select') as HTMLSelectElement;
+    const folderSelect = document.getElementById(
+      "folder-select",
+    ) as HTMLSelectElement;
     if (!folderSelect) {
       // 少し遅延してリトライ
       setTimeout(() => {
-        const retrySelect = document.getElementById('folder-select') as HTMLSelectElement;
+        const retrySelect = document.getElementById(
+          "folder-select",
+        ) as HTMLSelectElement;
         if (retrySelect) {
           this.updateFolderSelect(folders);
         }
       }, 500);
       return;
     }
-    
+
     // 現在選択されている値を保持
     const currentValue = folderSelect.value;
-    
+
     // プルダウンを再構築
     folderSelect.innerHTML = '<option value="">ルートフォルダ</option>';
-    
+
     const addOptions = (folders: FolderData[], level = 0): void => {
       if (!Array.isArray(folders)) {
-        console.error('addOptions: folders が配列ではありません:', folders);
+        console.error("addOptions: folders が配列ではありません:", folders);
         return;
       }
-      
-      folders.forEach(folder => {
-        if (!folder || typeof folder.id === 'undefined' || typeof folder.name === 'undefined') {
-          console.error('無効なフォルダデータ:', folder);
+
+      folders.forEach((folder) => {
+        if (
+          !folder ||
+          typeof folder.id === "undefined" ||
+          typeof folder.name === "undefined"
+        ) {
+          console.error("無効なフォルダデータ:", folder);
           return;
         }
-        
-        const option = document.createElement('option');
+
+        const option = document.createElement("option");
         option.value = String(folder.id); // 確実に文字列に変換
-        option.textContent = '　'.repeat(level) + folder.name;
+        option.textContent = "　".repeat(level) + folder.name;
         folderSelect.appendChild(option);
-        
+
         // 子フォルダがある場合は再帰的に追加
-        const folderWithChildren = folder as FolderData & { children?: FolderData[] };
-        if ('children' in folder && folderWithChildren.children && Array.isArray(folderWithChildren.children) && folderWithChildren.children.length > 0) {
+        const folderWithChildren = folder as FolderData & {
+          children?: FolderData[];
+        };
+        if (
+          "children" in folder &&
+          folderWithChildren.children &&
+          Array.isArray(folderWithChildren.children) &&
+          folderWithChildren.children.length > 0
+        ) {
           addOptions(folderWithChildren.children, level + 1);
         }
       });
     };
-    
+
     addOptions(folders);
-    
+
     // 値を復元
     folderSelect.value = currentValue;
   }
-  
+
   // フォルダ作成ダイアログ
   private async showCreateFolderDialog(): Promise<void> {
-    const folderName = await showPrompt('新しいフォルダ名を入力してください:');
-    
+    const folderName = await showPrompt("新しいフォルダ名を入力してください:");
+
     if (!folderName || !folderName.trim()) {
       return;
     }
-    
+
     this.createFolder(folderName.trim(), this.currentFolderId);
   }
-  
+
   // フォルダ作成
-  private async createFolder(name: string, parentId: string | null = null): Promise<void> {
+  private async createFolder(
+    name: string,
+    parentId: string | null = null,
+  ): Promise<void> {
     try {
       await FolderApi.createFolder(name, parentId || undefined);
-      
+
       // アラートを非同期で表示（待機しない）
-      showAlert('フォルダを作成しました: ' + name).catch(e => {
-        console.warn('アラート表示エラー:', e);
+      showAlert("フォルダを作成しました: " + name).catch((e) => {
+        console.warn("アラート表示エラー:", e);
       });
-      
+
       // 作成後は動的更新を実行
       await this.refreshAll();
-      
+
       // 少し遅延してからも更新（サーバー側の処理を確実に反映）
       setTimeout(async () => {
         await this.refreshAll();
       }, 1000);
-      
     } catch (error) {
-      console.error('フォルダ作成エラー:', error);
-      const errorMessage = error instanceof Error ? error.message : 'フォルダ作成に失敗しました';
-      await showAlert('エラー: ' + errorMessage);
+      console.error("フォルダ作成エラー:", error);
+      const errorMessage =
+        error instanceof Error ? error.message : "フォルダ作成に失敗しました";
+      await showAlert("エラー: " + errorMessage);
     }
   }
-  
+
   // フォルダ名変更ダイアログ
   private async showRenameFolderDialog(folderId: string): Promise<void> {
-    const folderNameEl = document.querySelector(`[data-folder-id="${folderId}"] .folder-item .folder-name`);
-    const currentName = folderNameEl ? folderNameEl.textContent?.trim() : '';
-    
-    const newName = await showPrompt('新しいフォルダ名を入力してください:', currentName);
+    const folderNameEl = document.querySelector(
+      `[data-folder-id="${folderId}"] .folder-item .folder-name`,
+    );
+    const currentName = folderNameEl ? folderNameEl.textContent?.trim() : "";
+
+    const newName = await showPrompt(
+      "新しいフォルダ名を入力してください:",
+      currentName,
+    );
     if (!newName || !newName.trim() || newName.trim() === currentName) return;
-    
+
     this.renameFolder(folderId, newName.trim());
   }
-  
+
   // フォルダ名変更
   private async renameFolder(folderId: string, newName: string): Promise<void> {
     try {
       const response = await FolderApi.updateFolder(folderId, newName);
-      
+
       if (response.success) {
         // アラートを非同期で表示（待機しない）
-        showAlert('フォルダ名を変更しました: ' + newName).catch(e => {
-          console.warn('アラート表示エラー:', e);
+        showAlert("フォルダ名を変更しました: " + newName).catch((e) => {
+          console.warn("アラート表示エラー:", e);
         });
-        
+
         // 動的更新
         await this.refreshAll();
-        
+
         // 少し遅延してからも更新（サーバー側の処理を確実に反映）
         setTimeout(async () => {
           await this.refreshAll();
         }, 500);
       } else {
-        throw new Error(response.error || 'フォルダ名変更に失敗しました');
+        throw new Error(response.error || "フォルダ名変更に失敗しました");
       }
-      
     } catch (error) {
-      console.error('フォルダ名変更エラー:', error);
-      const errorMessage = error instanceof Error ? error.message : 'フォルダ名変更に失敗しました';
-      await showAlert('エラー: ' + errorMessage);
+      console.error("フォルダ名変更エラー:", error);
+      const errorMessage =
+        error instanceof Error ? error.message : "フォルダ名変更に失敗しました";
+      await showAlert("エラー: " + errorMessage);
     }
   }
-  
+
   // フォルダ移動ダイアログ
   private async showMoveFolderDialog(folderId: string): Promise<void> {
     try {
       // フォルダ一覧を取得
       const response = await FolderApi.getFolders();
       const folders = response.data?.folders || [];
-      
+
       // 移動先選択のプロンプト作成（改行対応）
       const optionLines = [
-        '移動先フォルダを選択してください:',
-        '',
-        '0: ルートフォルダ（最上位）'
+        "移動先フォルダを選択してください:",
+        "",
+        "0: ルートフォルダ（最上位）",
       ];
-      
+
       const addFolderOptions = (folders: FolderData[], level = 0): void => {
-        folders.forEach(folder => {
+        folders.forEach((folder) => {
           // IDを文字列として比較（型安全性を確保）
-          if (String(folder.id) !== String(folderId)) { // 自分自身は除外
-            const indent = '　'.repeat(level + 1);
+          if (String(folder.id) !== String(folderId)) {
+            // 自分自身は除外
+            const indent = "　".repeat(level + 1);
             optionLines.push(`${indent}${folder.id}: ${folder.name}`);
           }
-          
-          const folderWithChildren = folder as FolderData & { children?: FolderData[] };
-          if ('children' in folder && folderWithChildren.children && folderWithChildren.children.length > 0) {
+
+          const folderWithChildren = folder as FolderData & {
+            children?: FolderData[];
+          };
+          if (
+            "children" in folder &&
+            folderWithChildren.children &&
+            folderWithChildren.children.length > 0
+          ) {
             addFolderOptions(folderWithChildren.children, level + 1);
           }
         });
       };
-      
+
       addFolderOptions(folders);
-      
-      optionLines.push('');
-      optionLines.push('移動先のフォルダ番号を入力してください（0でルート）:');
-      
-      const targetId = await showPrompt(optionLines.join('\n'));
+
+      optionLines.push("");
+      optionLines.push("移動先のフォルダ番号を入力してください（0でルート）:");
+
+      const targetId = await showPrompt(optionLines.join("\n"));
       if (targetId === null) return; // キャンセル
-      
-      const parentId = targetId === '0' ? null : targetId;
+
+      const parentId = targetId === "0" ? null : targetId;
       this.moveFolder(folderId, parentId);
-      
     } catch (error) {
-      console.error('フォルダ移動ダイアログエラー:', error);
-      const errorMessage = error instanceof Error ? error.message : 'フォルダ移動の準備に失敗しました';
-      await showAlert('エラー: ' + errorMessage);
+      console.error("フォルダ移動ダイアログエラー:", error);
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "フォルダ移動の準備に失敗しました";
+      await showAlert("エラー: " + errorMessage);
     }
   }
-  
+
   // フォルダ移動
-  private async moveFolder(folderId: string, newParentId: string | null): Promise<void> {
+  private async moveFolder(
+    folderId: string,
+    newParentId: string | null,
+  ): Promise<void> {
     try {
       const response = await FolderApi.moveFolder(folderId, newParentId);
-      
+
       if (response.success) {
         // アラートを非同期で表示（待機しない）
-        showAlert('フォルダを移動しました').catch(e => {
-          console.warn('アラート表示エラー:', e);
+        showAlert("フォルダを移動しました").catch((e) => {
+          console.warn("アラート表示エラー:", e);
         });
-        
+
         // 動的更新
         await this.refreshAll();
-        
+
         // FolderManagerの内部folderDataはサーバー値を採用するため、二重更新
         setTimeout(async () => {
           await this.refreshAll();
         }, 700);
       } else {
-        throw new Error(response.error || 'フォルダ移動に失敗しました');
+        throw new Error(response.error || "フォルダ移動に失敗しました");
       }
-      
     } catch (error) {
-      console.error('フォルダ移動エラー:', error);
-      const errorMessage = error instanceof Error ? error.message : 'フォルダ移動に失敗しました';
-      await showAlert('エラー: ' + errorMessage);
+      console.error("フォルダ移動エラー:", error);
+      const errorMessage =
+        error instanceof Error ? error.message : "フォルダ移動に失敗しました";
+      await showAlert("エラー: " + errorMessage);
     }
   }
-  
+
   // フォルダ削除確認ダイアログ
   private async showDeleteFolderDialog(folderId: string): Promise<void> {
-    const folderNameEl = document.querySelector(`[data-folder-id="${folderId}"] .folder-item .folder-name`);
-    const folderName = folderNameEl ? folderNameEl.textContent?.trim() : 'フォルダ';
-    
+    const folderNameEl = document.querySelector(
+      `[data-folder-id="${folderId}"] .folder-item .folder-name`,
+    );
+    const folderName = folderNameEl
+      ? folderNameEl.textContent?.trim()
+      : "フォルダ";
+
     try {
       // フォルダ内のファイル数を確認
-          const response = await FolderApi.getFolderFileCount(folderId);
-    
-    const fileCount = response.data?.count || 0;
-    const childCount = 0; // 子フォルダ数は別途API実装が必要
-      
+      const response = await FolderApi.getFolderFileCount(folderId);
+
+      const fileCount = response.data?.count || 0;
+      const childCount = 0; // 子フォルダ数は別途API実装が必要
+
       if (fileCount === 0 && childCount === 0) {
         // 空のフォルダの場合
         if (await showConfirm(`フォルダ「${folderName}」を削除しますか？`)) {
@@ -504,47 +559,53 @@ class SimpleFolderManager {
         let message = `フォルダ「${folderName}」には以下が含まれています：\n`;
         if (fileCount > 0) message += `・ファイル: ${fileCount}個\n`;
         if (childCount > 0) message += `・子フォルダ: ${childCount}個\n`;
-        message += '\n削除方法を選択してください：\n';
-        message += '「OK」= 中身をルートフォルダに移動して削除\n';
-        message += '「キャンセル」= 削除を中止';
-        
+        message += "\n削除方法を選択してください：\n";
+        message += "「OK」= 中身をルートフォルダに移動して削除\n";
+        message += "「キャンセル」= 削除を中止";
+
         if (await showConfirm(message)) {
           this.deleteFolder(folderId, true);
         }
       }
     } catch (error) {
-      console.error('フォルダ削除確認エラー:', error);
-      const errorMessage = error instanceof Error ? error.message : 'フォルダ情報の取得に失敗しました';
-      await showAlert('エラー: ' + errorMessage);
+      console.error("フォルダ削除確認エラー:", error);
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "フォルダ情報の取得に失敗しました";
+      await showAlert("エラー: " + errorMessage);
     }
   }
-  
+
   // フォルダ削除
-  private async deleteFolder(folderId: string, moveFiles = false): Promise<void> {
+  private async deleteFolder(
+    folderId: string,
+    moveFiles = false,
+  ): Promise<void> {
     try {
       const response = await FolderApi.deleteFolder(folderId, { moveFiles });
-      
+
       if (response.success) {
         // アラートを非同期で表示（待機しない）
-        showAlert('フォルダを削除しました').catch(e => {
-          console.warn('アラート表示エラー:', e);
+        showAlert("フォルダを削除しました").catch((e) => {
+          console.warn("アラート表示エラー:", e);
         });
-        
+
         // 動的更新
         await this.refreshAll();
-        
+
         // 少し遅延してからも更新（サーバー側の処理を確実に反映）
         setTimeout(async () => {
           await this.refreshAll();
         }, 500);
       } else {
-        throw new Error(response.error || 'フォルダ削除に失敗しました');
+        throw new Error(response.error || "フォルダ削除に失敗しました");
       }
-      
     } catch (error) {
-      console.error('フォルダ削除エラー:', error);
-      const errorMessage = error instanceof Error ? error.message : 'フォルダ削除に失敗しました';
-      await showAlert('エラー: ' + errorMessage);
+      console.error("フォルダ削除エラー:", error);
+      const errorMessage =
+        error instanceof Error ? error.message : "フォルダ削除に失敗しました";
+      await showAlert("エラー: " + errorMessage);
     }
   }
 }
@@ -552,54 +613,64 @@ class SimpleFolderManager {
 // グローバルファイル移動関数（外部から呼び出し可能）
 export async function moveFile(fileId: string): Promise<void> {
   // フォルダ機能が無効でも移動機能は提供
-  const config = (window as unknown as { config?: { folders_enabled?: boolean } }).config;
+  const config = (
+    window as unknown as { config?: { folders_enabled?: boolean } }
+  ).config;
   if (!config || !config.folders_enabled) {
-    await showAlert('フォルダ機能が無効になっています。設定を確認してください。');
+    await showAlert(
+      "フォルダ機能が無効になっています。設定を確認してください。",
+    );
     return;
   }
-  
+
   try {
     // フォルダ一覧を取得
     const response = await FolderApi.getFolders();
     const folders = response.data?.folders || [];
-    
+
     // 移動先選択のプロンプト作成（改行対応）
     const optionLines = [
-      'ファイルの移動先フォルダを選択してください:',
-      '',
-      '0: ルートフォルダ（最上位）'
+      "ファイルの移動先フォルダを選択してください:",
+      "",
+      "0: ルートフォルダ（最上位）",
     ];
-    
+
     const addFolderOptions = (folders: FolderData[], level = 0): void => {
-      folders.forEach(folder => {
-        const indent = '　'.repeat(level + 1);
+      folders.forEach((folder) => {
+        const indent = "　".repeat(level + 1);
         optionLines.push(`${indent}${folder.id}: ${folder.name}`);
-        const folderWithChildren = folder as FolderData & { children?: FolderData[] };
-        if ('children' in folder && folderWithChildren.children && folderWithChildren.children.length > 0) {
+        const folderWithChildren = folder as FolderData & {
+          children?: FolderData[];
+        };
+        if (
+          "children" in folder &&
+          folderWithChildren.children &&
+          folderWithChildren.children.length > 0
+        ) {
           addFolderOptions(folderWithChildren.children, level + 1);
         }
       });
     };
     addFolderOptions(folders);
-    
-    optionLines.push('');
-    optionLines.push('移動先のフォルダ番号を入力してください（0でルート）:');
-    
-    const targetId = await showPrompt(optionLines.join('\n'));
+
+    optionLines.push("");
+    optionLines.push("移動先のフォルダ番号を入力してください（0でルート）:");
+
+    const targetId = await showPrompt(optionLines.join("\n"));
     if (targetId === null) return; // キャンセル
-    
-    const folderId = targetId === '0' ? null : targetId;
-    
+
+    const folderId = targetId === "0" ? null : targetId;
+
     // ルーター経由のファイル移動API呼び出し
     await FileApi.moveFile(fileId, folderId as unknown as string);
-    
+
     // アップロード完了処理と同じパターンで更新（showAlertの前に実行）
     setTimeout(async () => {
       try {
         // FolderManagerがある場合は、それが内部的にFileManagerも更新する
         if (window.folderManager) {
           await window.folderManager.refreshAll();
-        } 
+        }
         // FolderManagerがない場合は、FileManagerを直接更新
         else if (window.fileManagerInstance) {
           await window.fileManagerInstance.refreshFromServer();
@@ -609,18 +680,18 @@ export async function moveFile(fileId: string): Promise<void> {
           window.location.reload();
         }
       } catch (error) {
-        console.error('ファイル移動: 更新処理エラー:', error);
+        console.error("ファイル移動: 更新処理エラー:", error);
         // エラーが発生した場合はページをリロード
         window.location.reload();
       }
     }, 1000);
-    
-    await showAlert('ファイルを移動しました');
-    
+
+    await showAlert("ファイルを移動しました");
   } catch (error) {
-    console.error('ファイル移動エラー:', error);
-    const errorMessage = error instanceof Error ? error.message : 'ファイル移動に失敗しました';
-    await showAlert('エラー: ' + errorMessage);
+    console.error("ファイル移動エラー:", error);
+    const errorMessage =
+      error instanceof Error ? error.message : "ファイル移動に失敗しました";
+    await showAlert("エラー: " + errorMessage);
   }
 }
 
@@ -628,9 +699,11 @@ export async function moveFile(fileId: string): Promise<void> {
 ready(() => {
   // エラーハンドリングの初期化
   initializeErrorHandling();
-  
+
   // フォルダ機能が有効な場合は常に初期化
-  const config = (window as unknown as { config?: { folders_enabled?: boolean } }).config;
+  const config = (
+    window as unknown as { config?: { folders_enabled?: boolean } }
+  ).config;
   if (config && config.folders_enabled) {
     const manager = new SimpleFolderManager();
     // グローバルに公開（既存のJavaScriptとの互換性のため）

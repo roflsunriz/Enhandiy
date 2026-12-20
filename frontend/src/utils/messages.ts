@@ -4,26 +4,29 @@
  */
 
 // メッセージタイプ
-export type MessageType = 'success' | 'error' | 'warning' | 'info';
+export type MessageType = "success" | "error" | "warning" | "info";
 
 /**
  * ステータスメッセージを表示
  */
-export function showStatusMessage(message: string, type: MessageType = 'info'): void {
+export function showStatusMessage(
+  message: string,
+  type: MessageType = "info",
+): void {
   // 既存のメッセージを削除
   removeExistingMessages();
-  
+
   // 新しいメッセージ要素を作成
   const messageElement = createMessageElement(message, type);
-  
+
   // ページに追加
   document.body.appendChild(messageElement);
-  
+
   // アニメーション付きで表示
   setTimeout(() => {
-    messageElement.classList.add('show');
+    messageElement.classList.add("show");
   }, 10);
-  
+
   // 5秒後に自動削除
   setTimeout(() => {
     hideMessage(messageElement);
@@ -34,37 +37,37 @@ export function showStatusMessage(message: string, type: MessageType = 'info'): 
  * 成功メッセージを表示
  */
 export function showSuccess(message: string): void {
-  showStatusMessage(message, 'success');
+  showStatusMessage(message, "success");
 }
 
 /**
  * エラーメッセージを表示
  */
 export function showError(message: string): void {
-  showStatusMessage(message, 'error');
+  showStatusMessage(message, "error");
 }
 
 /**
  * 警告メッセージを表示
  */
 export function showWarning(message: string): void {
-  showStatusMessage(message, 'warning');
+  showStatusMessage(message, "warning");
 }
 
 /**
  * 情報メッセージを表示
  */
 export function showInfo(message: string): void {
-  showStatusMessage(message, 'info');
+  showStatusMessage(message, "info");
 }
 
 /**
  * メッセージ要素を作成
  */
-import { messageIcon } from './icons';
+import { messageIcon } from "./icons";
 
 function createMessageElement(message: string, type: MessageType): HTMLElement {
-  const element = document.createElement('div');
+  const element = document.createElement("div");
   element.className = `status-message status-message--${type}`;
   const iconSvg = messageIcon(type, 16);
   element.innerHTML = `
@@ -74,25 +77,23 @@ function createMessageElement(message: string, type: MessageType): HTMLElement {
       <button class="status-message__close" aria-label="閉じる">&times;</button>
     </div>
   `;
-  
+
   // 閉じるボタンのイベントリスナー
-  const closeButton = element.querySelector('.status-message__close');
+  const closeButton = element.querySelector(".status-message__close");
   if (closeButton) {
-    closeButton.addEventListener('click', () => {
+    closeButton.addEventListener("click", () => {
       hideMessage(element);
     });
   }
-  
+
   return element;
 }
-
- 
 
 /**
  * HTMLエスケープ
  */
 function escapeHtml(text: string): string {
-  const div = document.createElement('div');
+  const div = document.createElement("div");
   div.textContent = text;
   return div.innerHTML;
 }
@@ -101,8 +102,8 @@ function escapeHtml(text: string): string {
  * 既存のメッセージを削除
  */
 function removeExistingMessages(): void {
-  const existingMessages = document.querySelectorAll('.status-message');
-  existingMessages.forEach(element => {
+  const existingMessages = document.querySelectorAll(".status-message");
+  existingMessages.forEach((element) => {
     element.remove();
   });
 }
@@ -111,7 +112,7 @@ function removeExistingMessages(): void {
  * メッセージを非表示にして削除
  */
 function hideMessage(element: HTMLElement): void {
-  element.classList.add('hide');
+  element.classList.add("hide");
   setTimeout(() => {
     if (element.parentNode) {
       element.parentNode.removeChild(element);
@@ -120,7 +121,7 @@ function hideMessage(element: HTMLElement): void {
 }
 
 // グローバル関数として公開（後方互換性のため）
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   window.showError = showError;
   window.showSuccess = showSuccess;
 }

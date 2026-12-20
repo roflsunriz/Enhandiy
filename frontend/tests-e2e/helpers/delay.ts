@@ -3,23 +3,23 @@
 
 const BASE = Number(process.env.E2E_BASE_DELAY_MS ?? 200);
 
-export type Complexity = 'low' | 'medium' | 'high' | number;
+export type Complexity = "low" | "medium" | "high" | number;
 
 function factor(complexity: Complexity): number {
-  if (typeof complexity === 'number') return complexity;
+  if (typeof complexity === "number") return complexity;
   switch (complexity) {
-    case 'low':
+    case "low":
       return 1;
-    case 'medium':
+    case "medium":
       return 2;
-    case 'high':
+    case "high":
       return 3.5;
     default:
       return 1;
   }
 }
 
-export async function delay(complexity: Complexity = 'low') {
+export async function delay(complexity: Complexity = "low") {
   const ms = Math.max(0, Math.round(BASE * factor(complexity)));
   await new Promise((r) => setTimeout(r, ms));
 }
@@ -30,4 +30,3 @@ export function setBaseDelayForDebug(ms: number) {
 }
 
 export const baseDelayMs = BASE;
-

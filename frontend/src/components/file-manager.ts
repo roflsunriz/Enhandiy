@@ -3,18 +3,21 @@
  * 型安全でモダンなFileManagerクラス
  */
 
-import { FileData, FileManagerOptions } from '../types/global';
-import { FileManagerState, ViewMode, SortField, SortDirection } from '../types/file-manager';
-import { FileManagerCore } from './file-manager-core';
-import { FileManagerRenderer } from './file-manager-renderer';
-import { FileManagerEvents } from './file-manager-events';
-
+import { FileData, FileManagerOptions } from "../types/global";
+import {
+  FileManagerState,
+  ViewMode,
+  SortField,
+  SortDirection,
+} from "../types/file-manager";
+import { FileManagerCore } from "./file-manager-core";
+import { FileManagerRenderer } from "./file-manager-renderer";
+import { FileManagerEvents } from "./file-manager-events";
 
 export class FileManager {
   private core: FileManagerCore;
   private renderer: FileManagerRenderer;
   private events: FileManagerEvents;
-
 
   // 既存APIとの互換性のためのプロパティエイリアス
   public readonly container: HTMLElement;
@@ -24,14 +27,14 @@ export class FileManager {
   constructor(container: HTMLElement, options: FileManagerOptions = {}) {
     // コアインスタンスを作成
     this.core = new FileManagerCore(container, options);
-    
+
     // 各コンポーネントを初期化
     this.renderer = new FileManagerRenderer(this.core);
     this.events = new FileManagerEvents(this.core);
-    
+
     // コアに依存コンポーネントを設定
     this.core.setDependencies(this.renderer, this.events);
-    
+
     // プロパティエイリアス
     this.container = this.core.container;
 
@@ -45,7 +48,6 @@ export class FileManager {
     if (!this.isInitialized) {
       this.core.init();
       this.isInitialized = true;
-      
     }
   }
 
@@ -162,10 +164,10 @@ export class FileManager {
   public addFile(file: FileData): void {
     // 入力検証
     if (!this.validateFileData(file)) {
-      console.error('Invalid file data provided to addFile:', file);
+      console.error("Invalid file data provided to addFile:", file);
       return;
     }
-    
+
     this.core.addFile(file);
   }
 
@@ -174,57 +176,69 @@ export class FileManager {
    */
   private validateFileData(file: FileData): boolean {
     // 必須フィールドの検証
-    if (!file || typeof file !== 'object') {
+    if (!file || typeof file !== "object") {
       return false;
     }
 
     // IDの検証（数値または数値文字列）
-    if (!file.id || (typeof file.id !== 'string' && typeof file.id !== 'number')) {
+    if (
+      !file.id ||
+      (typeof file.id !== "string" && typeof file.id !== "number")
+    ) {
       return false;
     }
 
     // ファイル名の検証
-    if (!file.origin_file_name || typeof file.origin_file_name !== 'string' || file.origin_file_name.trim() === '') {
+    if (
+      !file.origin_file_name ||
+      typeof file.origin_file_name !== "string" ||
+      file.origin_file_name.trim() === ""
+    ) {
       return false;
     }
 
     // ファイル名のセキュリティチェック
     const filename = file.origin_file_name.trim();
-    
+
     // 危険なファイル名パターンをチェック
     const dangerousPatterns = [
-      /\.\./,                    // パストラバーサル
-      /[<>:"|?*]/,              // Windows禁止文字
-      /^\./,                    // 隠しファイル
-      /\0/,                     // NULLバイト
-      /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i // Windows予約名
+      /\.\./, // パストラバーサル
+      /[<>:"|?*]/, // Windows禁止文字
+      /^\./, // 隠しファイル
+      /\0/, // NULLバイト
+      /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i, // Windows予約名
     ];
 
     for (const pattern of dangerousPatterns) {
       if (pattern.test(filename)) {
-        console.warn('Dangerous filename pattern detected:', filename);
+        console.warn("Dangerous filename pattern detected:", filename);
         return false;
       }
     }
 
     // ファイル名の長さ制限
     if (filename.length > 255) {
-      console.warn('Filename too long:', filename.length);
+      console.warn("Filename too long:", filename.length);
       return false;
     }
 
     // ファイルサイズの検証
     if (file.size !== undefined) {
-      if (typeof file.size !== 'number' || file.size < 0 || file.size > 10 * 1024 * 1024 * 1024) { // 10GB制限
-        console.warn('Invalid file size:', file.size);
+      if (
+        typeof file.size !== "number" ||
+        file.size < 0 ||
+        file.size > 10 * 1024 * 1024 * 1024
+      ) {
+        // 10GB制限
+        console.warn("Invalid file size:", file.size);
         return false;
       }
     }
 
     // コメントの検証
     if (file.comment !== undefined) {
-      if (typeof file.comment !== 'string' || file.comment.length > 1024) {
-        console.warn('Invalid comment:', file.comment);
+      if (typeof file.comment !== "string" || file.comment.length > 1024) {
+        console.warn("Invalid comment:", file.comment);
         return false;
       }
     }
@@ -275,7 +289,7 @@ export class FileManager {
 
   // 後方互換性のためのメソッド
   public loadViewMode(): ViewMode {
-    return this.core.loadViewMode() || 'grid';
+    return this.core.loadViewMode() || "grid";
   }
 }
 

@@ -3,7 +3,7 @@
  * jQueryに依存しないBootstrapコンポーネントの操作
  */
 
-import { AlertType } from '../types/ui';
+import { AlertType } from "../types/ui";
 
 /**
  * モーダルの表示
@@ -45,8 +45,12 @@ export function showToast(toastId: string): void {
  */
 export function initializeTooltips(): void {
   if (window.bootstrap) {
-    const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-    [...tooltipTriggerList].map(tooltipTriggerEl => new window.bootstrap.Tooltip(tooltipTriggerEl));
+    const tooltipTriggerList = document.querySelectorAll(
+      '[data-bs-toggle="tooltip"]',
+    );
+    [...tooltipTriggerList].map(
+      (tooltipTriggerEl) => new window.bootstrap.Tooltip(tooltipTriggerEl),
+    );
   }
 }
 
@@ -55,24 +59,32 @@ export function initializeTooltips(): void {
  */
 export function initializePopovers(): void {
   if (window.bootstrap) {
-    const popoverTriggerList = document.querySelectorAll('[data-bs-toggle="popover"]');
-    [...popoverTriggerList].map(popoverTriggerEl => new window.bootstrap.Popover(popoverTriggerEl));
+    const popoverTriggerList = document.querySelectorAll(
+      '[data-bs-toggle="popover"]',
+    );
+    [...popoverTriggerList].map(
+      (popoverTriggerEl) => new window.bootstrap.Popover(popoverTriggerEl),
+    );
   }
 }
 
 /**
  * アラートの作成と表示
  */
-export function createAlert(message: string, type: AlertType = 'info', dismissible: boolean = true): HTMLElement {
-  const alertDiv = document.createElement('div');
-  alertDiv.className = `alert alert-${type}${dismissible ? ' alert-dismissible fade show' : ''}`;
-  alertDiv.setAttribute('role', 'alert');
-  
+export function createAlert(
+  message: string,
+  type: AlertType = "info",
+  dismissible: boolean = true,
+): HTMLElement {
+  const alertDiv = document.createElement("div");
+  alertDiv.className = `alert alert-${type}${dismissible ? " alert-dismissible fade show" : ""}`;
+  alertDiv.setAttribute("role", "alert");
+
   alertDiv.innerHTML = `
     ${message}
-    ${dismissible ? '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' : ''}
+    ${dismissible ? '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' : ""}
   `;
-  
+
   return alertDiv;
 }
 

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- frontendをTypeScript 7.1系とBun 1.5.0へ更新し、ESLintをBunネイティブlintへ移行した。Bunネイティブformatterを追加し、CIでもnpmの固定インストール後にBunで品質検査を実行する。
+
 ## [5.0.0] - 2026-12-04
 
 > [!WARNING]

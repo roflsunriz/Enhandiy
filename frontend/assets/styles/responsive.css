@@ -8,21 +8,21 @@
   .file-table-container {
     display: none !important;
   }
-  
+
   .file-cards-container {
     display: block !important;
   }
-  
+
   /* アップロードフォームの調整 */
   .upload-form .row .col-sm-6 {
     margin-bottom: 15px;
   }
-  
+
   .upload-form .col-sm-offset-10 {
     margin-left: 0 !important;
     width: 100% !important;
   }
-  
+
   .upload-form .btn-submit {
     width: 100%;
     margin-top: 10px;
@@ -34,7 +34,7 @@
   .file-table-container {
     display: block !important;
   }
-  
+
   .file-cards-container {
     display: none !important;
   }
@@ -54,13 +54,13 @@
   border: 1px solid #e0e0e0;
   border-radius: 8px;
   margin-bottom: 15px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   overflow: hidden;
   transition: all 0.3s ease;
 }
 
 .file-card:hover {
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   transform: translateY(-2px);
 }
 
@@ -130,7 +130,7 @@
 }
 
 .file-card__toggle:hover {
-  background: rgba(0,123,255,0.1);
+  background: rgba(0, 123, 255, 0.1);
   color: #007bff;
 }
 
@@ -142,7 +142,9 @@
 .file-card__details {
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.4s ease, padding 0.4s ease;
+  transition:
+    max-height 0.4s ease,
+    padding 0.4s ease;
   background: #fff;
 }
 
@@ -179,7 +181,7 @@
 }
 
 .file-card__detail-value--size {
-  font-family: 'Courier New', monospace;
+  font-family: "Courier New", monospace;
   color: #28a745;
 }
 
@@ -230,7 +232,7 @@
   color: #fff;
   text-decoration: none;
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0,123,255,0.3);
+  box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
 }
 
 .file-card__action-btn--delete {
@@ -241,7 +243,7 @@
 .file-card__action-btn--delete:hover {
   background: #dc3545;
   color: #fff;
-  box-shadow: 0 4px 8px rgba(220,53,69,0.3);
+  box-shadow: 0 4px 8px rgba(220, 53, 69, 0.3);
 }
 
 /* ===================================================
@@ -273,7 +275,7 @@
 
 .upload-form .btn-submit:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(40,167,69,0.3);
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
 }
 
 /* ===================================================
@@ -351,7 +353,7 @@
 }
 
 .progress-bar::after {
-  content: '';
+  content: "";
   position: absolute;
   top: 0;
   left: 0;
@@ -383,8 +385,12 @@
 }
 
 @keyframes progress-stripe {
-  0% { background-position: 20px 0; }
-  100% { background-position: 0 0; }
+  0% {
+    background-position: 20px 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
 }
 
 /* エラーコンテナ */
@@ -419,7 +425,7 @@
   background: #fff;
   border-radius: 8px;
   padding: 20px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .upload-progress .progress {
@@ -441,7 +447,7 @@
   border-radius: 8px;
   padding: 20px;
   border-left: 4px solid #dc3545;
-  box-shadow: 0 2px 8px rgba(220,53,69,0.1);
+  box-shadow: 0 2px 8px rgba(220, 53, 69, 0.1);
 }
 
 /* ===================================================
@@ -453,8 +459,12 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .slide-up {
