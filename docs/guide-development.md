@@ -14,12 +14,13 @@ cp backend/config/config.php.example backend/config/config.php
 
 ## 品質検査
 
-PHP 8.2.36／8.3.37／8.4.28／8.5.13以降のいずれか、Composer、Node.js 24以上を用意します。
+PHP 8.2.37／8.3.38／8.4.29／8.5.14／8.6.1以降のいずれか、Composer、Node.js 24以上を用意します。
 
 ```bash
 composer install
 composer check-platform
 composer validate --no-check-publish
+composer check-syntax
 composer lint
 composer analyse
 composer test

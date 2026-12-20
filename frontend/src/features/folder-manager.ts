@@ -4,7 +4,7 @@
  */
 
 import { ready } from "../utils/dom";
-import { actionIcons } from "../utils/icons";
+import { mdiHomeOutline } from "@mdi/js";
 import { FolderApi, FileApi } from "../api/client";
 import { FolderData } from "../types/global";
 import { initializeErrorHandling } from "../utils/error-handling";
@@ -246,28 +246,35 @@ class SimpleFolderManager {
     breadcrumb: Array<{ id: number; name: string }>,
   ): void {
     const breadcrumbContainer = document.querySelector(".breadcrumb");
-    if (breadcrumbContainer) {
-      // ルートに戻るリンクはクエリを空にしない（余分な `?folder=` を残さない）
-      const rootHref = window.location.pathname + window.location.hash;
-      let breadcrumbHtml = `<li><a href="${this.cleanUrlForRoot(rootHref)}" class="breadcrumb-link">${actionIcons.home(16)} ルート</a></li>`;
+    if (!breadcrumbContainer) return;
 
-      breadcrumb.forEach((folder, index) => {
-        if (index + 1 === breadcrumb.length) {
-          // 最後の要素（現在のフォルダ）は activeクラスを付ける
-          breadcrumbHtml += `<li class="active">${this.escapeHtml(folder.name)}</li>`;
-        } else {
-          breadcrumbHtml += `
-            <li>
-              <a href="?folder=${folder.id}" class="breadcrumb-link">
-                ${this.escapeHtml(folder.name)}
-              </a>
-            </li>
-          `;
-        }
-      });
+    // ルートに戻るリンクはクエリを空にしない（余分な `?folder=` を残さない）
+    const rootHref = window.location.pathname + window.location.hash;
+    const rootItem = document.createElement("li");
+    const rootLink = document.createElement("a");
+    rootLink.href = this.cleanUrlForRoot(rootHref);
+    rootLink.className = "breadcrumb-link";
+    rootLink.append(this.createHomeIcon(), document.createTextNode(" ルート"));
+    rootItem.append(rootLink);
 
-      breadcrumbContainer.innerHTML = breadcrumbHtml;
-    }
+    const breadcrumbItems = [rootItem];
+    breadcrumb.forEach((folder, index) => {
+      const item = document.createElement("li");
+      if (index + 1 === breadcrumb.length) {
+        // 最後の要素（現在のフォルダ）は activeクラスを付ける
+        item.classList.add("active");
+        item.textContent = folder.name;
+      } else {
+        const link = document.createElement("a");
+        link.href = `?${new URLSearchParams({ folder: String(folder.id) })}`;
+        link.className = "breadcrumb-link";
+        link.textContent = folder.name;
+        item.append(link);
+      }
+      breadcrumbItems.push(item);
+    });
+
+    breadcrumbContainer.replaceChildren(...breadcrumbItems);
   }
 
   /**
@@ -286,13 +293,21 @@ class SimpleFolderManager {
     }
   }
 
-  /**
-   * HTMLエスケープ
-   */
-  private escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
+  private createHomeIcon(): SVGSVGElement {
+    const namespace = "http://www.w3.org/2000/svg";
+    const icon = document.createElementNS(namespace, "svg");
+    icon.setAttribute("width", "16");
+    icon.setAttribute("height", "16");
+    icon.setAttribute("viewBox", "0 0 24 24");
+    icon.setAttribute("fill", "currentColor");
+    icon.setAttribute("class", "icon");
+    icon.setAttribute("aria-hidden", "true");
+
+    const path = document.createElementNS(namespace, "path");
+    path.setAttribute("d", mdiHomeOutline);
+    icon.append(path);
+
+    return icon;
   }
 
   // フォルダ選択プルダウンを更新

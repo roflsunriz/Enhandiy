@@ -1,6 +1,6 @@
 {
   "name": "php-uploader-frontend",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "Modern TypeScript frontend for PHP file uploader",
   "type": "module",
   "scripts": {
@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "type-check": "tsc --noEmit",
     "lint": "bun lint --no-script src --max-warnings 0",
-    "format": "bun fmt",
-    "format:check": "bun fmt --check",
+    "format": "bun fmt --end-of-line=auto",
+    "format:check": "bun fmt --check --end-of-line=auto",
     "docs:images": "node scripts/update-gallery-images.mjs",
     "test:e2e": "playwright test",
     "test:isolated": "bun run test:process-readiness && bun run test:comment-api && bun run test:edit-dialog",

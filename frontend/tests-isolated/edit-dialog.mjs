@@ -178,6 +178,7 @@ try {
   await evaluate(
     "window.fileManagerInstance.refreshFromServer = async () => {};",
   );
+  await wait("!!window.folderManager");
   await evaluate(
     'window.fixtureModalShown=false;document.querySelector("#editModal").addEventListener("shown.bs.modal",()=>window.fixtureModalShown=true);document.querySelector("#editModal").addEventListener("hidden.bs.modal",()=>window.fixtureModalShown=false);',
   );
@@ -223,6 +224,46 @@ try {
     const files = (await (await fetch(base + "/state")).json()).files;
     assert.equal(files[id - 1].comment, comment);
   }
+
+  // 数値入力やAPI応答が想定外の文字列でも、共有設定のプレビューをHTMLとして解釈しない。
+  const xssPayload = '<img src=x onerror="window.sharePreviewXss=true">';
+  const sharePreview = await evaluate(`
+    const maxInput = document.querySelector("#shareMaxDownloads");
+    const expiresInput = document.querySelector("#shareExpiresDays");
+    maxInput.type = "text";
+    expiresInput.type = "text";
+    maxInput.value = ${JSON.stringify(xssPayload)};
+    expiresInput.value = ${JSON.stringify(xssPayload)};
+    maxInput.dispatchEvent(new Event("input", { bubbles: true }));
+    expiresInput.dispatchEvent(new Event("input", { bubbles: true }));
+    ({
+      maxText: document.querySelector("#currentMaxDownloads").textContent,
+      expiresText: document.querySelector("#currentExpiresDays").textContent,
+      imageCount: document.querySelectorAll("#currentMaxDownloads img, #currentExpiresDays img").length,
+    });
+  `);
+  await pause(100);
+  assert.equal(sharePreview.imageCount, 0);
+  assert.equal(sharePreview.maxText, `最大ダウンロード数: ${xssPayload}`);
+  assert.equal(sharePreview.expiresText, `有効期限: ${xssPayload} 日`);
+  assert.equal(await evaluate("window.sharePreviewXss === true"), false);
+
+  // フォルダ名はパンくずでテキストとして描画し、DOMを注入しない。
+  const breadcrumbPreview = await evaluate(`
+    window.folderManager.updateBreadcrumb([
+      { id: 7, name: ${JSON.stringify(xssPayload)} },
+      { id: 8, name: ${JSON.stringify(xssPayload)} },
+    ]);
+    ({
+      imageCount: document.querySelectorAll(".breadcrumb img").length,
+      linkText: document.querySelector(".breadcrumb .breadcrumb-link[href='?folder=7']")?.textContent,
+      activeText: document.querySelector(".breadcrumb .active")?.textContent,
+    });
+  `);
+  assert.equal(breadcrumbPreview.imageCount, 0);
+  assert.equal(breadcrumbPreview.linkText, xssPayload);
+  assert.equal(breadcrumbPreview.activeText, xssPayload);
+  assert.equal(await evaluate("window.sharePreviewXss === true"), false);
 
   // 差し替え入口からコメントタブへ切り替える。初回のID欠落を防ぐ。
   await click('.file-action-btn--replace[data-file-id="1"]');
@@ -300,7 +341,7 @@ try {
   await pause(150);
   assert.equal(requests.length, count);
   console.log(
-    "PASS: real Chrome UI; replacement/edit entries, cross-file edits, tabs, cancel/reopen, validation and replacement POST.",
+    "PASS: real Chrome UI; replacement/edit entries, cross-file edits, share/breadcrumb XSS rejection, tabs, cancel/reopen, validation and replacement POST.",
   );
 } catch (error) {
   console.error(error);

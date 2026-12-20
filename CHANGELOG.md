@@ -7,9 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-12-20
+
+### Security
+
+- PHPのApacheモジュールにある重大なメモリ破壊・解放後使用（CVE-2026-150630、CVE-2026-151113）に対応するため、実行条件、環境チェック、CI、公開前検査、DockerをPHP 8.2.37／8.3.38／8.4.29／8.5.14／8.6.1以降へ更新した。影響版のPHP 8.6.0もComposerと実行環境チェックで拒否する。
+- DockerのPHP Apacheイメージを `php:8.5.14-apache` へ更新した。既存コンテナは再ビルド・再作成し、手動導入ではPHP本体を更新して全Webワーカーを再起動する必要がある。
+- 共有設定のプレビューとフォルダのパンくずで外部入力をHTMLとして再解釈しないよう、DOMテキストノードで描画するようにした。想定外の文字列を含む入力・API応答でもスクリプトを実行しない回帰テストを追加した。
+
 ### Changed
 
 - frontendをTypeScript 7.1系とBun 1.5.0へ更新し、ESLintをBunネイティブlintへ移行した。Bunネイティブformatterを追加し、CIでもnpmの固定インストール後にBunで品質検査を実行する。
+- PHPStan、@playwright/test、@types/node、Viteを互換範囲の最新安定版へ更新し、配布アセットを再生成した。WindowsのCRLF作業ツリーでもBun formatterの検査が一貫して通るようにした。
 
 ## [5.0.0] - 2026-12-04
 

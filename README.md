@@ -6,7 +6,7 @@ Enhandiy は、モダン UI・再開可能アップロード・フォルダ管�
 
 ![cover](./image/cover.png)
 
-**PHPセキュリティ更新（2026-11-20）:** v5.0.0ではPHP 8.2.36／8.3.37／8.4.28／8.5.13以降が必要です。既存環境でもPHP本体の更新と全Webワーカーの再起動が必要です。[更新手順](how-to-update.md#phpランタイムのセキュリティ更新)と[修正内容](docs/guide-security.md#php実行環境)を確認してください。
+**PHPセキュリティ更新（2026-12-17）:** v5.0.1ではPHP 8.2.37／8.3.38／8.4.29／8.5.14／8.6.1以降が必要です。DockerのApacheモジュールを含む既存環境ではPHP本体を更新して全Webワーカーを再起動してください。[更新手順](how-to-update.md#phpランタイムのセキュリティ更新)と[修正内容](docs/guide-security.md#php実行環境)を確認してください。
 
 **ポスト量子暗号への移行（2026-12-04）:** v5.0.0では、保存する認証キーの暗号化を ML-KEM-768 + AES-256-GCM へ完全移行しました。初回アクセス時に旧AES-GCM／ECB形式の値が自動で再暗号化されます。更新前に `db/uploader.db` と `backend/config/config.php` をバックアップしてください。移行後のDBはv4.x以前の暗号化方式へ戻せません。64ビットPHPが必要です。詳細と注意は [重要な変更点](docs/guide-important-changes.md#ver500-の重要な変更) と [セキュリティノート](docs/guide-security.md#ポスト量子暗号) を参照してください。
 

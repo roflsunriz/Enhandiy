@@ -1,5 +1,17 @@
 # 検証手順
 
+## 2026-12-20 v5.0.1 PHP Apacheモジュール脆弱性対応
+
+PHP公式の[2026年12月17日セキュリティリリース](https://www.php.net/news/2026-12-17-1/php-8-2-37-php-8-3-38-php-8-4-29-php-8-5-14-and-php-8-6-1-released)と、Apacheモジュールの[CVE-2026-151113](https://github.com/php/php-src/security/advisories/GHSA-6mvj-rw88-vq2q)／[CVE-2026-150630](https://github.com/php/php-src/security/advisories/GHSA-q3c8-9r63-7m6r)を確認した。影響するPHP 8.2.36、8.3.37、8.4.28、8.5.13、8.6.0を拒否し、PHP 8.2.37／8.3.38／8.4.29／8.5.14／8.6.1以降を許可するよう、Composer条件、共通の実行環境ポリシー、CI、公開前検査、Docker、利用者向け手順を更新した。PHP 8.6.0を将来版として誤って許可しない回帰テストを追加した。
+
+公式Windows版PHP 8.5.14 NTS x64を一時領域へ取得し、公式SHA-256 `4cebe0d74f4945e2713062466d5d7cd32c50868ea38bc5606fe95360d582d8ae` と照合した。SHA-384を照合したComposer installerからComposer 2.11.4を取得し、このPHPで `composer install`、`composer check-platform`、`composer validate --no-check-publish`、`composer lint`、`composer analyse`、`composer test`、Git管理対象のPHP構文検査、`composer audit` を実行して成功した。PHPStanを2.3.7から2.4.0へ互換範囲内で更新し、直接依存の更新残りがないことを確認した。
+
+公式Bun 1.5.0 Windows x64を一時領域へ取得し、GitHub ReleasesのSHA-256 `a0d14cdac6a3b97cb232fa0786fd371f2634241067e3e6b7f0ed73dcb3054511` と照合した。`npm update --package-lock-only --ignore-scripts` で互換範囲の@playwright/test、@types/node、Viteを更新した。クリーン導入後にBun native lint、CRLFを維持するformat check、型検査、Vite build、隔離プロセス4件、REST 50リクエスト、実Chromeの編集・差し替えUIテスト、`npm audit`を実行して成功した。npmの直接依存に更新残り・既知脆弱性はない。
+
+Docker Desktopで `docker build -t enhandiy-test ./infrastructure/docker/` を実行し、`php:8.5.14-apache` からのビルドに成功した。完成イメージでPHP 8.5.14、pdo、pdo_sqlite、sqlite3、mbstring、opensslを確認し、マウントした配布対象で `check-php-compatibility.php` が成功した。共有設定とパンくずにHTML形式の攻撃文字列を渡す実Chrome回帰を追加し、DOM注入・イベント実行が起きないことを確認した。actionlint 1.7.12で変更したCIを含む全workflowを構文検査し、エラーはなかった。既存のpre-release／release workflowにはShellCheckのinfo・warningが出るが、今回のPHP版更新箇所には該当しない。更新したMarkdownはmarkdownlintで成功した。
+
+稼働中の設定、DB、保存ファイル、認証情報は変更していない。GitHub CI、タグ、正式Release、配布物の検証結果は公開後にこの節へ追記する。
+
 ## 2026-12-20: TypeScript 7.1・Bun 1.5への移行
 
 - frontendでnpmの固定インストール後、Bun 1.5.0とTypeScript 7.1.2によるnative lint／format、型検査、build、4件のプロセス検査、50件のREST検査、実Chrome UI回帰、npm auditを実行して成功した。

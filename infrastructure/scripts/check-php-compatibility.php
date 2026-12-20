@@ -6,18 +6,9 @@
 
 declare(strict_types=1);
 
-$minimumVersions = [
-    '8.2' => '8.2.36',
-    '8.3' => '8.3.37',
-    '8.4' => '8.4.28',
-    '8.5' => '8.5.13',
-];
+require_once __DIR__ . '/php-runtime-policy.php';
 
-$currentMinor = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
-$minimumVersion = $minimumVersions[$currentMinor] ?? null;
-$isFutureSupportedMinor = PHP_MAJOR_VERSION === 8 && PHP_MINOR_VERSION > 5;
-$isSafeVersion = $isFutureSupportedMinor
-    || ($minimumVersion !== null && version_compare(PHP_VERSION, $minimumVersion, '>='));
+$isSafeVersion = \Enhandiy\Infrastructure\isSupportedPhpVersion(PHP_VERSION);
 
 echo "=== PHP実行環境チェック ===\n";
 echo '現在のPHPバージョン: ' . PHP_VERSION . "\n";
@@ -31,7 +22,7 @@ if (!$isSafeVersion) {
     fwrite(
         STDERR,
         "❌ このPHP版はサポート対象外です。"
-        . "PHP 8.2.36、8.3.37、8.4.28、8.5.13のいずれか以降へ更新してください。\n"
+        . \Enhandiy\Infrastructure\supportedPhpVersionMessage() . "のいずれか以降へ更新してください。\n"
     );
 }
 

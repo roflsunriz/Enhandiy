@@ -64,15 +64,23 @@ if ($path === '/page') {
     ob_start();
     include $source . '/backend/views/modals.php';
     $modals = ob_get_clean();
-    $modals = substr($modals, 0, strpos($modals, '<!-- ダウンロード認証'));
+    $downloadModalStart = strpos($modals, '<!-- ダウンロード認証');
+    $shareModalStart = strpos($modals, '<!-- 共有リンクモーダル -->');
+    if ($downloadModalStart === false || $shareModalStart === false) {
+        throw new RuntimeException('テスト用モーダルの切り出し位置が見つかりません。');
+    }
+    $modals = substr($modals, 0, $downloadModalStart)
+        . substr($modals, $shareModalStart);
     header('Content-Type: text/html; charset=utf-8');
     echo '<!doctype html><html lang="ja"><head><link rel="stylesheet" href="/bootstrap.css"></head><body>';
-    echo '<div id="fileManagerContainer"></div>' . $modals;
+    echo '<ol class="breadcrumb"></ol><div id="fileManagerContainer"></div>' . $modals;
     echo '<script>window.config=' . json_encode([
         'csrf_token' => $csrf, 'allow_comment_edit' => true,
-        'allow_file_replace' => true, 'folders_enabled' => false,
+        'allow_file_replace' => true, 'folders_enabled' => true,
     ]) . ';window.fileData=' . json_encode($files) . ';window.folderData=[];</script>';
-    echo '<script src="/bootstrap.js"></script><script type="module" src="/assets/main.js"></script>';
+    echo '<script src="/bootstrap.js"></script>';
+    echo '<script type="module" src="/assets/main.js"></script>';
+    echo '<script type="module" src="/assets/folder-manager.js"></script>';
     echo '<script type="module" src="/assets/file-edit.js"></script></body></html>';
     exit;
 }

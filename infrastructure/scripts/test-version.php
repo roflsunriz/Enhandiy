@@ -20,6 +20,22 @@ if ($templateVersion !== $expectedVersion) {
     exit(1);
 }
 
+$versionSources = [
+    'backend/routes/router.php' => "'api_version' => '{$expectedVersion}'",
+    'backend/services/system-api-handler.php' => "'version' => '{$expectedVersion}'",
+    'backend/views/index.php' => "'{$expectedVersion}'",
+];
+
+foreach ($versionSources as $path => $expectedText) {
+    $source = file_get_contents($root . '/' . $path);
+    if (str_contains($source, $expectedText)) {
+        continue;
+    }
+
+    fwrite(STDERR, "{$path} does not match frontend {$expectedVersion}.\n");
+    exit(1);
+}
+
 // Composer's version is intentionally omitted; if restored, it must also agree.
 if (isset($composer['version']) && $composer['version'] !== $expectedVersion) {
     fwrite(STDERR, "Composer version does not match frontend {$expectedVersion}.\n");

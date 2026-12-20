@@ -20,20 +20,20 @@
 
 ## 自動検査と依存関係の更新
 
-PHP 8.2.36／8.3.37／8.4.28／8.5.13以降のいずれか、Composer、Node.js 24以上を用意します。フロントエンドの詳しいNode要件は `frontend/package.json` の依存パッケージのenginesも確認してください。
+PHP 8.2.37／8.3.38／8.4.29／8.5.14／8.6.1以降のいずれか、Composer、Node.js 24以上を用意します。フロントエンドの詳しいNode要件は `frontend/package.json` の依存パッケージのenginesも確認してください。
 
-リポジトリ直下で `composer install`、`composer check-platform`、`composer validate --no-check-publish`、`composer lint`、`composer analyse`、`composer test`、`composer audit` を実行します。PHPの名前空間とヘッダー順序を含むPSR12、静的解析、件数・表示・バージョン・フォームの回帰を検査します。
+リポジトリ直下で `composer install`、`composer check-platform`、`composer validate --no-check-publish`、`composer check-syntax`、`composer lint`、`composer analyse`、`composer test`、`composer audit` を実行します。PHPの名前空間とヘッダー順序を含むPSR12、静的解析、件数・表示・バージョン・フォームの回帰を検査します。
 
 `frontend` で `npm ci`、`bun run lint`、`bun run format:check`、`bun run type-check`、`bun run build`、`npm audit` を実行します。TypeScript 7.1の型検査とBun 1.5のネイティブlint／formatを使います。パッケージを更新するときは`package-lock.json`を通常のnpmコマンドで再生成してください。
 
-CIは各マイナー版の修正済み最小版（PHP 8.2.36／8.3.37／8.4.28／8.5.13）とNode 24で上記の検査を実行し、Dockerビルドは `docker build -t enhandiy-test ./infrastructure/docker/` で確認します。失敗を警告へ置き換えて成功扱いにしません。動的なGitHub管理のAIレビューがモデルエラーで失敗する場合は、そのrunのログを記録し、通常CIやCodeQLと区別してください。
+CIは各マイナー版の修正済み最小版（PHP 8.2.37／8.3.38／8.4.29／8.5.14／8.6.1）とNode 24で上記の検査を実行し、Dockerビルドは `docker build -t enhandiy-test ./infrastructure/docker/` で確認します。失敗を警告へ置き換えて成功扱いにしません。動的なGitHub管理のAIレビューがモデルエラーで失敗する場合は、そのrunのログを記録し、通常CIやCodeQLと区別してください。
 
 ## ポスト量子暗号への更新（v5.0.0）
 
 v5.0.0は、保存する認証キーの暗号化をML-KEM-768 + AES-256-GCMへ移行します。初回アクセス時に旧AES-GCM／ECB形式の値が自動で再暗号化されるため、更新前に必ずバックアップしてください。
 
 1. `db/uploader.db` と `backend/config/config.php` を同じ時点でバックアップする。DBと設定はセットで復元する。
-2. PHPが64ビット版で、PHP 8.2.36／8.3.37／8.4.28／8.5.13以降であることを確認する。`php -r "echo PHP_INT_SIZE;"` が `8` になることを目安にする。
+2. PHPが64ビット版で、PHP 8.2.37／8.3.38／8.4.29／8.5.14／8.6.1以降であることを確認する。`php -r "echo PHP_INT_SIZE;"` が `8` になることを目安にする。
 3. PHPファイル一式と `backend/lib/pqcrypto-compat` を同じ版へ揃える。同梱ML-KEM実装があるためComposerの実行は不要。
 4. Webアプリへ一度アクセスするか、リポジトリ直下で `php infrastructure/scripts/check-pq-encryption.php --migrate` を実行する。
 5. `php infrastructure/scripts/check-pq-encryption.php` または `composer check-pq` で `移行フラグ: complete`、旧形式0件、復号失敗0件を確認する。
@@ -44,11 +44,11 @@ v5.0.0は、保存する認証キーの暗号化をML-KEM-768 + AES-256-GCMへ�
 
 ## PHPランタイムのセキュリティ更新
 
-2026年11月19日の修正内容は[セキュリティノート](docs/guide-security.md#php実行環境)を参照してください。Enhandiyの配布ファイルだけを更新しても、ホストやコンテナのPHP本体は更新されません。
+2026年12月17日の修正内容は[セキュリティノート](docs/guide-security.md#php実行環境)を参照してください。Enhandiyの配布ファイルだけを更新しても、ホストやコンテナのPHP本体は更新されません。PHP 8.6.0も影響するため、8.6系は8.6.1以降を使用してください。
 
 手動導入では、利用しているPHP配布元の修正版へ更新し、ApacheまたはPHP-FPMの全ワーカーを再起動します。`php -v` と `composer check-platform` を確認し、実際のWeb SAPIも同じ修正版になったことを管理画面などで確認してください。確認用の `phpinfo()` ページを公開状態で残さないでください。
 
-Dockerはリポジトリ直下で次を実行します。
+Dockerはリポジトリ直下で次を実行します。Apacheモジュールを使う既存コンテナでは、ビルドだけでなく再作成まで完了してください。
 
 ```bash
 docker compose -f infrastructure/docker-compose.yaml build --pull --no-cache web

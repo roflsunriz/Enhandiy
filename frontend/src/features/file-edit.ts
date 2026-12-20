@@ -543,15 +543,16 @@ function displayShareLink(shareData: {
   const currentMaxDownloads = $("#currentMaxDownloads");
   const currentExpiresDays = $("#currentExpiresDays");
 
-  if (currentMaxDownloads) {
-    const maxDownloadsText = shareData.max_downloads || "無制限";
-    currentMaxDownloads.innerHTML = `<strong>最大ダウンロード数:</strong> ${maxDownloadsText}`;
-  }
-
-  if (currentExpiresDays) {
-    const expiresDaysText = shareData.expires_days || "無期限";
-    currentExpiresDays.innerHTML = `<strong>有効期限:</strong> ${expiresDaysText}`;
-  }
+  renderShareSetting(
+    currentMaxDownloads,
+    "最大ダウンロード数:",
+    shareData.max_downloads || "無制限",
+  );
+  renderShareSetting(
+    currentExpiresDays,
+    "有効期限:",
+    shareData.expires_days || "無期限",
+  );
 
   // 結果パネルを表示
   const shareResultPanel = $("#shareResultPanel") as HTMLElement;
@@ -794,15 +795,40 @@ function updateCurrentShareSettings(): void {
   const currentMaxDownloads = $("#currentMaxDownloads");
   const currentExpiresDays = $("#currentExpiresDays");
 
-  if (currentMaxDownloads && shareMaxDownloadsInput) {
+  if (shareMaxDownloadsInput) {
     const maxDownloadsText = shareMaxDownloadsInput.value.trim() || "無制限";
-    currentMaxDownloads.innerHTML = `<strong>最大ダウンロード数:</strong> ${maxDownloadsText}`;
+    renderShareSetting(
+      currentMaxDownloads,
+      "最大ダウンロード数:",
+      maxDownloadsText,
+    );
   }
 
-  if (currentExpiresDays && shareExpiresDaysInput) {
+  if (shareExpiresDaysInput) {
     const expiresDaysText = shareExpiresDaysInput.value.trim() || "無期限";
-    currentExpiresDays.innerHTML = `<strong>有効期限:</strong> ${expiresDaysText} ${expiresDaysText !== "無期限" ? "日" : ""}`;
+    renderShareSetting(
+      currentExpiresDays,
+      "有効期限:",
+      expiresDaysText,
+      expiresDaysText === "無期限" ? "" : " 日",
+    );
   }
+}
+
+function renderShareSetting(
+  target: Element | null,
+  label: string,
+  value: string | number,
+  suffix = "",
+): void {
+  if (!target) return;
+
+  const labelElement = document.createElement("strong");
+  labelElement.textContent = label;
+  target.replaceChildren(
+    labelElement,
+    document.createTextNode(` ${value}${suffix}`),
+  );
 }
 
 // グローバル公開: シェアモーダルを開く関数

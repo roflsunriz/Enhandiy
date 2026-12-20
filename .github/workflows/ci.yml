@@ -24,10 +24,11 @@ jobs:
       fail-fast: true
       matrix:
         php-version:
-          - '8.2.36'
-          - '8.3.37'
-          - '8.4.28'
-          - '8.5.13'
+          - '8.2.37'
+          - '8.3.38'
+          - '8.4.29'
+          - '8.5.14'
+          - '8.6.1'
 
     steps:
       - name: Checkout code
@@ -86,10 +87,7 @@ jobs:
         run: composer check-platform
 
       - name: Check PHP syntax
-        run: |
-          echo "🔍 PHP構文チェックを実行中..."
-          find . -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -l
-          echo "✅ PHP構文チェック完了"
+        run: composer check-syntax
 
       - name: Run PHP CodeSniffer
         run: composer lint
@@ -141,7 +139,7 @@ jobs:
       - name: Setup PHP for isolated regressions
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
         with:
-          php-version: '8.4.28'
+          php-version: '8.4.29'
           extensions: pdo_sqlite, mbstring, openssl
           coverage: none
       - name: Install dependencies
@@ -167,7 +165,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 #v2.40.0
         with:
-          php-version: '8.4.28'
+          php-version: '8.4.29'
           extensions: pdo, pdo_sqlite, sqlite3, mbstring, openssl
           tools: composer
 
